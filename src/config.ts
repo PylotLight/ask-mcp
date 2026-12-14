@@ -83,7 +83,8 @@ Server options:
   --config <path>      Config file (default: ${defaultConfigPath()}; CLI > env > file > defaults)
   --data-dir <dir>     Artifact directory (default: $ASK_MCP_DATA_DIR or ~/.config/ask-mcp)
   --retention-days <n> Prune day-partitioned artifacts older than n days at startup (default: 0 = keep forever)
-  --timeout-ms <n>     How long an ask blocks before expiring (default: ${DEFAULT_TIMEOUT_MS}, min 1000)
+  --timeout-ms <n>     Ask blocking timeout (default: ${DEFAULT_TIMEOUT_MS}, 0 = wait for the user indefinitely;
+                       the form's countdown pauses while its page is visible)
   --settle-view-ms <n> How long the post-answer "recorded" view stays before the page closes
                        (default: ${DEFAULT_SETTLE_VIEW_MS}, 0 = stay open until the user closes it)
   --surface <mode>     auto | apps | browser (default: auto — simple asks may render
@@ -129,7 +130,7 @@ const fileSchema = z.object({
   baseUrl: z.string().min(1).optional(),
   dataDir: z.string().min(1).optional(),
   retentionDays: z.number().int().min(0).optional(),
-  timeoutMs: z.number().int().min(1000).optional(),
+  timeoutMs: z.number().int().min(0).optional(),
   settleViewMs: z.number().int().min(0).optional(),
   surface: z.enum(["auto", "apps", "browser"]).optional(),
   theme: z.enum(FORM_THEMES).optional(),
@@ -326,7 +327,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
   if (!(port >= 1 && port <= 65535)) throw new Error(`--port must be between 1 and 65535, got: ${port}`)
   const host = merged.host ?? "127.0.0.1"
   const retentionDays = resolveInt(merged.retentionDays ?? 0, "--retention-days", 0)!
-  const timeoutMs = resolveInt(merged.timeoutMs ?? DEFAULT_TIMEOUT_MS, "--timeout-ms", 1000)!
+  const timeoutMs = resolveInt(merged.timeoutMs ?? DEFAULT_TIMEOUT_MS, "--timeout-ms", 0)!
   const settleViewMs = resolveInt(merged.settleViewMs ?? DEFAULT_SETTLE_VIEW_MS, "--settle-view-ms", 0)!
   const surface = resolveSurface(merged.surface)
   const theme = resolveTheme(merged.theme)
@@ -366,7 +367,7 @@ function cleanRaw(raw: RawSettings): FileSettings & { stdio?: boolean } {
   assign("baseUrl", typeof raw.baseUrl === "string" ? normalizeBaseUrl(raw.baseUrl) : undefined)
   assign("dataDir", typeof raw.dataDir === "string" ? raw.dataDir : undefined)
   assign("retentionDays", resolveInt(raw.retentionDays, "--retention-days", 0))
-  assign("timeoutMs", resolveInt(raw.timeoutMs, "--timeout-ms", 1000))
+  assign("timeoutMs", resolveInt(raw.timeoutMs, "--timeout-ms", 0))
   assign("settleViewMs", resolveInt(raw.settleViewMs, "--settle-view-ms", 0))
   if (raw.surface !== undefined && raw.surface !== false) {
     if (raw.surface === true) throw new Error("surface must be a string")

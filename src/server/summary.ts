@@ -44,7 +44,11 @@ export function summarizeResult(args: AskArgs, r: AskResult): string {
     }
     case "cancel":
       return "User cancelled without answering."
-    case "timeout":
-      return "No user response before the timeout; treat the question as unanswered and proceed accordingly."
+    case "timeout": {
+      const seen = r.lastSeenAt
+        ? ` (form last seen ${new Date(r.lastSeenAt).toLocaleTimeString()} — its countdown pauses while the page is visible)`
+        : ""
+      return `No user response before the timeout${seen}; treat the question as unanswered and proceed accordingly.`
+    }
   }
 }

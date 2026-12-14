@@ -246,4 +246,73 @@ describe("hero form", () => {
     expect(entry.expiresAt).toBeGreaterThanOrEqual(before + 60_000 - 5)
     expect(entry.expiresAt).toBeLessThanOrEqual(Date.now() + 60_000 + 5)
   })
+
+  it("extends the deadline on heartbeat and survives past the original expiry", async () => {
+    const store = new PendingStore(30)
+    const { entry, promise } = store.create(askArgs)
+    expect(store.extend(entry.token, 5_000)).toBe(true)
+    await new Promise((r) => setTimeout(r, 60))
+    expect(store.status(entry.token)).toBe("pending")
+    expect(store.list()[0]!.lastSeenAt).toBeGreaterThanOrEqual(entry.createdAt)
+    const refreshed = store.list().find((e) => e.token === entry.token)!
+    expect(refreshed.expiresAt).toBeGreaterThan(Date.now())
+    store.cancel(entry.token)
+    await expect(promise).resolves.toEqual({ action: "cancel" })
+  })
+
+  it("never expires when the timeout is 0", async () => {
+    const store = new PendingStore(0)
+    const { entry } = store.create(askArgs)
+    await new Promise((r) => setTimeout(r, 40))
+    expect(store.status(entry.token)).toBe("pending")
+    expect(store.extend(entry.token, 0)).toBe(true)
+    expect(store.list()[0]!.expiresAt).toBeGreaterThanOrEqual(Date.now() - 5)
+    store.cancel(entry.token)
+  })
+
+  it("POST /f/:token/heartbeat extends the deadline while pending and 409s once terminal", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "ask-hb-"))
+    const config: Config = {
+      port: 0,
+      host: "127.0.0.1",
+      baseUrl: "",
+      dataDir: dir,
+      retentionDays: 0,
+      timeoutMs: 60_000,
+      settleViewMs: 8000,
+      surface: "auto",
+      openBrowser: false,
+      stdio: false,
+      configPath: path.join(dir, "config.json"),
+    }
+    const store = new PendingStore(60_000)
+    const server = createHttpServer({ config, store, artifacts: new ArtifactStore(dir), templates: new TemplateStore(path.join(dir, "templates")), startedAt: Date.now() })
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+    try {
+      const port = (server.address() as AddressInfo).port
+      const { entry } = store.create(askArgs)
+      const res = await fetch(`http://127.0.0.1:${port}/f/${entry.token}/heartbeat`, { method: "POST" })
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as { ok: boolean; expiresAt: number }
+      expect(body.ok).toBe(true)
+      expect(body.expiresAt).toBeGreaterThan(Date.now())
+      store.cancel(entry.token)
+      const after = await fetch(`http://127.0.0.1:${port}/f/${entry.token}/heartbeat`, { method: "POST" })
+      expect(after.status).toBe(409)
+      const missing = await fetch(`http://127.0.0.1:${port}/f/zzzzzzzzzzzz/heartbeat`, { method: "POST" })
+      expect(missing.status).toBe(404)
+    } finally {
+      store.settleAll()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+
+  it("reports lastSeenAt on a timeout after contact", async () => {
+    const store = new PendingStore(30)
+    const { entry, promise } = store.create(askArgs)
+    store.extend(entry.token, 30)
+    const result = await promise
+    expect(result.action).toBe("timeout")
+    expect(result.lastSeenAt).toBeGreaterThanOrEqual(entry.createdAt)
+  })
 })

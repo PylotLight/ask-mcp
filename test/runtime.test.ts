@@ -117,4 +117,11 @@ describe("Other input", () => {
     expect(js).toContain("updateChoiceCount")
     expect(js).not.toContain('value="__other__"')
   })
+
+  it("heartbeats while the tab is visible so the countdown pauses", () => {
+    const js = clientScript(singleOther, 3000)
+    expect(js).toContain("/heartbeat")
+    expect(js).toContain("visibilitychange")
+    expect(js).toContain("document.visibilityState")
+  })
 })

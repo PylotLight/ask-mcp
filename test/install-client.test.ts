@@ -86,6 +86,20 @@ describe("ask-mcp install", () => {
     await expect(readFile(path.join(home, ".config", "opencode", "commands", "ask-admin.md"), "utf8")).resolves.toContain("/admin")
   })
 
+  it("configures agy (antigravity cli) mcp_config.json and pins the version", async () => {
+    const home = mkdtempSync(path.join(tmpdir(), "ask-install-"))
+    const dir = path.join(home, ".gemini", "config")
+    await mkdir(dir, { recursive: true })
+    await writeFile(path.join(dir, "mcp_config.json"), "{}")
+    const results = await installClients(["--client", "agy"], { homeDir: home, pathDirs: [] })
+    expect(results[0]!.status).toBe("installed")
+    const cfg = await readJson(path.join(dir, "mcp_config.json"))
+    const servers = cfg.mcpServers as Record<string, Record<string, unknown>>
+    expect(servers.ask).toEqual({ command: "bunx", args: ["-y", `@pylotlight/ask-mcp@${VERSION}`, "--stdio"], disabled: false })
+    const second = await installClients(["--client", "agy"], { homeDir: home, pathDirs: [] })
+    expect(second[0]!.status).toBe("skipped-exists")
+  })
+
   it("rejects unknown clients and flags", async () => {
     const home = mkdtempSync(path.join(tmpdir(), "ask-install-"))
     await expect(installClients(["--client", "cursor"], { homeDir: home, pathDirs: [] })).rejects.toThrow("unknown client")

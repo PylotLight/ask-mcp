@@ -72,6 +72,12 @@ Clients that declare MCP **elicitation** support (opencode, Claude Desktop, Curs
 
 `--surface browser` forces the form everywhere; the default `auto` uses the native path whenever the client supports it. Result shape, artifacts, and the ask timeout are identical on both paths — on timeout the ask expires exactly like a browser ask.
 
+## Timeouts
+
+Browser forms **pause their countdown while the tab is open and visible**: the page heartbeats every 30 s (`POST /f/:token/heartbeat`) and the server resets the deadline. Hidden or closed tabs let it lapse, and the ask expires with `{action: "timeout"}`. `--timeout-ms 0` disables expiry entirely (the host's tool timeout and Cancel remain the backstop).
+
+A timeout that follows contact carries `lastSeenAt`, and the summary line tells the agent when the form was last seen — so it can pick its next move instead of silently re-asking. Native elicitation forms live in the client, so they keep an absolute timeout.
+
 ## Results
 
 `structuredContent` carries the machine-readable answer:

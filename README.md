@@ -85,6 +85,7 @@ bunx @pylotlight/ask-mcp@latest install-commands   # installs /ask-admin
 - **Free-text escape hatch** — every choice prompt renders a live text input under the options (opt out with `other: false`): pair it with a selection to add specifics, or answer with it alone. The answer arrives as `otherText`.
 - **Native answers** — clients with MCP elicitation (opencode, Claude Desktop, Cursor…) answer block-free asks — approvals, single choice, text, short forms — in-chat; asks with context blocks always open the rendered form. `surface: "browser"` forces the form everywhere. Same result shape either way.
 - **Progress** — blocking asks emit MCP progress notifications, so hosts show elapsed time instead of a dead spinner; pending pages also count down to expiry.
+- **AFK-aware timeout** — the form's countdown *pauses while its tab is open and visible* (client heartbeat) and resumes when you're away; `--timeout-ms 0` waits for you forever. A timeout that follows contact reports when the user was last seen, so the agent can pick its next move.
 - **Info blocks** — headings, paragraphs, markdown (safe subset), callouts, steps, option cards, tables, diffs, trees (branching flow or indented list), dividers.
 - **Dry run** — `dryRun: true` validates, renders, and archives without blocking, opening, or prompting. Self-check a form before the real call.
 - **Artifacts** — every ask persisted (`spec.json`, `response.json`, `render.html`) under `~/.config/ask-mcp/YYYY-MM-DD/<token>/`, with retention pruning.

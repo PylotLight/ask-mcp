@@ -168,12 +168,15 @@ export async function tryElicitAsk(server: McpServer, args: AskArgs, deps: Elici
   let timer: ReturnType<typeof setTimeout> | undefined
   let elicit: ElicitResult | typeof TIMEOUT
   try {
-    const pending = server.server.elicitInput(request as ElicitRequestFormParams, { timeout: deps.timeoutMs + 2_000, signal })
+    const pending = server.server.elicitInput(request as ElicitRequestFormParams, {
+      timeout: deps.timeoutMs > 0 ? deps.timeoutMs + 2_000 : undefined,
+      signal,
+    })
     pending.catch(() => {})
     elicit = await Promise.race([
       pending,
       new Promise<typeof TIMEOUT>((resolve) => {
-        timer = setTimeout(() => resolve(TIMEOUT), deps.timeoutMs)
+        if (deps.timeoutMs > 0) timer = setTimeout(() => resolve(TIMEOUT), deps.timeoutMs)
       }),
     ])
   } catch (err) {

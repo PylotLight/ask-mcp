@@ -115,6 +115,11 @@ describe("validateResultAgainstArgs", () => {
     expect(summarizeResult(multiArgs, { action: "choose", optionIds: ["a", "__other__"], otherText: "misc" })).toContain("Other")
   })
 
+  it("timeout summaries mention the last heartbeat when there was one", () => {
+    expect(summarizeResult(otherSingleArgs, { action: "timeout", lastSeenAt: Date.now() - 60_000 })).toContain("last seen")
+    expect(summarizeResult(otherSingleArgs, { action: "timeout" })).not.toContain("last seen")
+  })
+
   it("enforces text length bounds", () => {
     expect(validateResultAgainstArgs(textArgs, { action: "submit", value: "ab" })).toMatch(/out of bounds/)
     expect(validateResultAgainstArgs(textArgs, { action: "submit", value: "abc" })).toBeNull()

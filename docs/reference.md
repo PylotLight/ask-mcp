@@ -15,7 +15,8 @@ ask-mcp install-commands [--dir <target>] [--force]
   --config <path>      Config file (default: ~/.config/ask-mcp/config.json; CLI > env > file > defaults)
   --data-dir <dir>     Artifact directory (default: ~/.config/ask-mcp)
   --retention-days <n> Prune artifacts older than n days at startup + every 6 h (default: 0 = forever)
-  --timeout-ms <n>     Ask blocking timeout (default: 600000, min 1000)
+  --timeout-ms <n>     Ask blocking timeout (default: 600000; 0 = wait for the user indefinitely;
+                       the form's countdown pauses while its page is visible)
   --settle-view-ms <n> Post-answer settle view auto-close delay (default: 3000, 0 = stay open)
   --surface <mode>     auto | apps | browser (default: auto — simple asks may render natively via MCP elicitation; browser forces the form; apps is deferred, see docs/)
   --browser <name>     Open forms in a non-default browser (macOS app name, Windows alias/exe, Linux command)

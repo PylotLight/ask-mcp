@@ -67,13 +67,14 @@ async function route(deps: HttpDeps, req: IncomingMessage, res: ServerResponse):
   if (path === "/mcp") return handleMcpEndpoint(deps, req, res)
   if (path === "/healthz" && req.method === "GET") return sendJson(res, 200, { ok: true, version: VERSION })
 
-  const formMatch = /^\/f\/([A-Za-z0-9_-]{10,64})(?:\/(submit|cancel|events))?$/.exec(path)
+  const formMatch = /^\/f\/([A-Za-z0-9_-]{10,64})(?:\/(submit|cancel|events|heartbeat))?$/.exec(path)
   if (formMatch) {
     const token = formMatch[1]!
     const action = formMatch[2]
     if (!action && req.method === "GET") return handleFormPage(deps, token, res)
     if (action === "submit" && req.method === "POST") return handleSubmit(deps, token, req, res)
     if (action === "cancel" && req.method === "POST") return handleCancel(deps, token, res)
+    if (action === "heartbeat" && req.method === "POST") return handleHeartbeat(deps, token, res)
     if (action === "events" && req.method === "GET") return handleEvents(deps, token, req, res)
   }
 
@@ -139,6 +140,16 @@ function handleCancel(deps: HttpDeps, token: string, res: ServerResponse): void 
   }
   const status = deps.store.status(token)
   sendJson(res, status === undefined ? 404 : 409, { error: status === undefined ? "unknown or expired token" : `not cancellable (status: ${status})` })
+}
+
+/** Visible-page heartbeat: while the form tab is open and visible, the countdown pauses. */
+function handleHeartbeat(deps: HttpDeps, token: string, res: ServerResponse): void {
+  const entry = deps.store.get(token)
+  if (!entry) return sendJson(res, 404, { error: "unknown or expired token" })
+  if (entry.status !== "pending") return sendJson(res, 409, { error: `not pending (status: ${entry.status})` })
+  deps.store.extend(token, deps.store.activeTimeout())
+  const updated = deps.store.get(token)
+  return sendJson(res, 200, { ok: true, expiresAt: updated?.expiresAt ?? null })
 }
 
 function handleEvents(deps: HttpDeps, token: string, req: IncomingMessage, res: ServerResponse): void {

@@ -9,7 +9,7 @@ const USAGE = `ask-mcp install v${VERSION} — connect ask-mcp to your MCP clien
 
 Usage: ask-mcp install [options]
 
-  --client <name>      opencode | claude-code | claude-desktop | all (default: all detected)
+  --client <name>      opencode | claude-code | claude-desktop | agy | all (default: all detected)
   --force              Overwrite an existing ask entry
   -h, --help           Show this help
 
@@ -23,7 +23,7 @@ const PKG = "@pylotlight/ask-mcp"
 const SERVER_NAME = "ask"
 const MCP_TIMEOUT_MS = 600000
 
-type ClientId = "opencode" | "claude-code" | "claude-desktop"
+type ClientId = "opencode" | "claude-code" | "claude-desktop" | "agy"
 
 export interface InstallOverrides {
   homeDir?: string
@@ -238,6 +238,29 @@ async function installStdioClient(options: InstallClientOptions, client: "claude
   return { client, status, path: target, detail }
 }
 
+function agyConfigPath(homeDir: string): string {
+  return path.join(homeDir, ".gemini", "config", "mcp_config.json")
+}
+
+async function installAgy(options: InstallClientOptions): Promise<ClientResult> {
+  const target = agyConfigPath(options.homeDir)
+  const detected = (await pathExists(target)) || (await findOnPath("agy", options.pathDirs))
+  if (!detected) return { client: "agy", status: "skipped-missing" }
+  const { obj, hadComments, exists } = await readJsonConfig(target)
+  const servers = ensureRecord(obj, "mcpServers")
+  let status: ClientResult["status"]
+  if (typeof servers[SERVER_NAME] === "object" && servers[SERVER_NAME] !== null && !options.force) {
+    status = "skipped-exists"
+  } else {
+    const had = typeof servers[SERVER_NAME] === "object" && servers[SERVER_NAME] !== null
+    servers[SERVER_NAME] = { command: clientCommand()[0], args: clientCommand().slice(1), disabled: false }
+    status = had ? "updated" : "installed"
+  }
+  const detail = hadComments ? "comments normalized — original backed up to .bak" : undefined
+  if (status !== "skipped-exists" || detail) await writeJsonConfig(target, obj, exists)
+  return { client: "agy", status, path: target, detail }
+}
+
 export async function installClients(argv: string[], overrides: InstallOverrides = {}): Promise<ClientResult[]> {
   const options: InstallClientOptions = {
     homeDir: overrides.homeDir ?? homedir(),
@@ -261,7 +284,7 @@ export async function installClients(argv: string[], overrides: InstallOverrides
           options.clients = "all"
           break
         }
-        if (name !== "opencode" && name !== "claude-code" && name !== "claude-desktop") throw new Error(`unknown client: ${name}`)
+        if (name !== "opencode" && name !== "claude-code" && name !== "claude-desktop" && name !== "agy") throw new Error(`unknown client: ${name}`)
         picked.push(name)
         options.clients = picked
         break
@@ -291,6 +314,7 @@ export async function installClients(argv: string[], overrides: InstallOverrides
     const detected = (await pathExists(target)) || (await desktopAppPresent(options.homeDir, options.platform))
     results.push(await installStdioClient(options, "claude-desktop", target, detected))
   }
+  if (want("agy")) results.push(await installAgy(options))
 
   await installCommands(["--dir", path.join(options.homeDir, ".config", "opencode", "commands")])
 

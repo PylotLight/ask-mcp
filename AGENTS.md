@@ -27,7 +27,7 @@ src/config.ts       CLI > env > config file > defaults. zod-validated. writeConf
 src/version.ts      single VERSION constant (keep in sync with package.json).
 src/schema/         zod schemas: blocks, input spec (lenient inference), args, results.
 src/server/
-  http.ts           routing: /mcp, /api/ask, /api/templates, /admin*, /f/:token/* (form pages).
+  http.ts           routing: /mcp, /api/ask, /api/templates, /admin*, /f/:token/{submit,cancel,events,heartbeat} (form pages + visible-page heartbeat).
   mcp.ts            MCP endpoint: stateless Streamable HTTP transport; `ask` + `ask_templates` tools; server instructions; progress notifications.
   ask-flow.ts       THE shared pipeline: normalizeAskArgs (lenient→strict), resolveAskArgs (template merge), runAsk (block + artifacts + open browser). MCP tool and /api/ask both call runAsk.
   elicit.ts         native elicitation fast-path: block-free asks → elicitation form schema → AskResult; null = fall through to the browser form.
@@ -35,7 +35,7 @@ src/server/
   api-ask.ts        POST /api/ask → resolveAskArgs → runAsk, streaming nothing until settled.
   http-util.ts      sendJson / readBody / sendHtml helpers.
 src/store/
-  pending.ts        in-memory single-shot ask store; event emitter (create|settle|consume) for SSE.
+  pending.ts        in-memory single-shot ask store; event emitter (create|settle|consume) for SSE; extend() moves the deadline (heartbeat pause); timeoutMs 0 = never expire.
   artifacts.ts      day-partitioned JSON records: <dataDir>/<YYYY-MM-DD>/<token>/{spec.json,response.json,render.html} + retention pruning. Path regexes guard traversal.
   templates.ts      <dataDir>/templates/*.json; seeded on first run; validation reuses normalizeAskArgs.
 src/render/         hand-rolled HTML/CSS/JS (no framework). styles.ts holds the glass design tokens; page.ts/client.ts are the ask form; admin.ts/adminClient.ts the panel.
@@ -50,6 +50,7 @@ Request flow: caller → validate lenient args → resolve template (explicit fi
 - **Lenient at the edge, strict inside.** LLM-facing inputs (`input.type` omitted, `title`/`blocks` optional, templates fill gaps) are normalized then re-validated against `askArgsSchema`. Never loosen the strict schema without updating tests on purpose.
 - **Two answer paths, one result.** `src/server/elicit.ts` maps block-free asks (approve/single_choice/text/form) onto MCP elicitation forms; anything else (blocks, multi_choice) or any failure falls through to the browser form. Both paths produce the same `AskResult`, artifacts, and timeout semantics — keep them in sync when changing either.
 - **Single-shot store.** Every pending ask settles exactly once (submitted/cancelled/expired/consumed). Don't add code paths that mutate a terminal entry.
+- **Visible pages keep asks alive.** The form heartbeats while its tab is visible and the store deadline moves with it; hidden tabs lapse and expire. Timeouts after contact carry `lastSeenAt` — keep that contract when touching store/summary.
 - **Artifact persistence is best-effort.** Disk failures log and continue; a live interaction must never break on write errors (`bestEffort()` in ask-flow.ts).
 - **No framework in render/**. Plain DOM + the design tokens in `src/render/styles.ts`. New UI reuses `pageStyles()` and existing block renderers.
 - **Self-contained bundle.** `dist/index.js` is a single-file `bun build --target=bun` bundle with zero runtime deps (zod + SDK live in devDependencies for bundling/tests/typecheck only; `@types/bun` for `bun check`). Never add a runtime `dependencies` entry — ship it bundled instead.

@@ -94,7 +94,7 @@
 
 ## 4. Ask lifecycle & flow
 
-- [S] Extend button on the expiring page — "give me 5 more minutes" bumps the deadline once (result notes the extension).
+- ✅ Superseded (0.7) — the visible-page heartbeat pauses the countdown outright; an extend button would only matter for hidden tabs, where it can't be clicked.
 - ✅ Countdown timer visible on the page ("expires in 9:32") — shipped 0.6 as a live "Expires in Xm Ys" line on pending pages (no progress bar).
 - [M] `onTimeout` policy — `default: <optionId>` / `auto_approve: false` / `auto_reject` — timeout returns a *declared* default instead of a bare timeout, so agents can plan for it.
 - [M] `remind` — re-nudge via desktop notification after N minutes of no interaction (page is still open).

@@ -98,8 +98,8 @@ describe("loadConfig precedence", () => {
     const fromEnv = loadConfig(["--no-open"])
     expect(fromEnv.themeStars).toBe(42)
     delete process.env.ASK_MCP_THEME_STARS
-    expect(() => loadConfig(["--theme-stars", "-1"])).toThrow(/integer 0/)
-    expect(() => loadConfig(["--theme-stars", "5001"])).toThrow(/integer 0/)
+    expect(() => loadConfig(["--theme-stars", "-1"])).toThrow(/integer 0–5000/)
+    expect(() => loadConfig(["--theme-stars", "5001"])).toThrow(/integer 0–5000/)
     expect(() => loadConfig(["--theme-motion", "wild"])).toThrow(/invalid theme-motion/)
   })
 
@@ -109,6 +109,13 @@ describe("loadConfig precedence", () => {
     expect(config.adminToken).toBe("secret")
     const explicit = loadConfig(["--auth-token", "secret", "--admin-token", "admin", "--no-open"])
     expect(explicit.adminToken).toBe("admin")
+  })
+
+  it("accepts timeout 0 (wait for the user indefinitely)", () => {
+    cleanEnv()
+    const config = loadConfig(["--timeout-ms", "0", "--config", missingConfig])
+    expect(config.timeoutMs).toBe(0)
+    expect(() => loadConfig(["--timeout-ms", "-1", "--config", missingConfig])).toThrow(/integer >= 0/)
   })
 
   it("rejects invalid files and unknown flags", () => {

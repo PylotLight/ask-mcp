@@ -75,6 +75,25 @@ export function clientScript(args: AskArgs, settleViewMs = 3000, expiresAt = 0):
     if (expiryTimer) { clearInterval(expiryTimer); expiryTimer = null; }
   }
 
+  /* Heartbeat: while this tab is open and visible the server pauses the countdown;
+     away (hidden/closed) it lapses and the ask expires on its own. */
+  var hbTimer = null;
+  function heartbeat() {
+    if (busy) return;
+    fetch("/f/" + CFG.token + "/heartbeat", { method: "POST" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) { if (j && j.expiresAt) CFG.expiresAt = j.expiresAt; })
+      .catch(function () {});
+  }
+  function startHeartbeat() {
+    if (hbTimer || CFG.initialStatus !== "pending") return;
+    hbTimer = setInterval(function () { if (document.visibilityState === "visible") heartbeat(); }, 30000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") heartbeat(); });
+  }
+  function stopHeartbeat() {
+    if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+  }
+
   function clip(text, max) {
     var clean = String(text).replace(/\s+/g, " ").trim();
     return clean.length > max ? clean.slice(0, max - 1) + "…" : clean;
@@ -122,6 +141,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000, expiresAt = 0):
   function settle(kind, title, summary) {
     if (document.body.classList.contains("terminal")) return;
     stopExpiry();
+    stopHeartbeat();
     lockUi();
     var view = $("settle-view");
     view.classList.toggle("err", kind === "err");
@@ -162,6 +182,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000, expiresAt = 0):
       settle("done", "Answer recorded", describeResult(lastResult) || "Your answer was delivered to the agent. Safe to close this tab.");
     } else if (status === "submitted") {
       stopExpiry();
+      stopHeartbeat();
       setStatus("", "Answer sent — waiting for the agent to pick it up…", true);
       document.querySelectorAll("button").forEach(function (b) { if (b.id !== "btn-close") b.disabled = true; });
       listen();
@@ -295,6 +316,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000, expiresAt = 0):
       var s = JSON.parse(ev.data).status;
       if (s === "submitted") {
         stopExpiry();
+        stopHeartbeat();
         setStatus("", "Answer sent — waiting for the agent to pick it up…", true);
       } else if (s !== "pending") {
         es.close();
@@ -447,6 +469,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000, expiresAt = 0):
 
   if (CFG.initialStatus === "pending") {
     startExpiry();
+    startHeartbeat();
     listen();
   } else {
     showResultState(CFG.initialStatus);

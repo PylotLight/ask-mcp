@@ -8,15 +8,17 @@ export interface PendingEntry {
   token: string
   args: AskArgs
   createdAt: number
-  /** Wall-clock deadline for the answer (createdAt + timeoutMs at creation). */
+  /** Wall-clock deadline for the answer (createdAt + timeoutMs at creation; extended by heartbeats). */
   expiresAt: number
+  /** Last heartbeat/contact timestamp, when the page has talked to us. */
+  lastSeenAt?: number
   status: PendingStatus
   result?: AskResult
 }
 
 interface Internal extends PendingEntry {
   resolve: (result: AskResult) => void
-  timeout: NodeJS.Timeout
+  timeout: ReturnType<typeof setTimeout> | undefined
 }
 
 export type StoreEvent = "create" | "settle" | "consume"
@@ -47,9 +49,9 @@ export class PendingStore {
     }
   }
 
-  /** Runtime-adjustable ask timeout (admin config updates). */
+  /** Runtime-adjustable ask timeout (admin config updates). 0 = never expire. */
   setTimeout(ms: number): void {
-    if (ms >= 1000) this.timeoutMs = ms
+    if (ms >= 0) this.timeoutMs = ms
   }
 
   create(args: AskArgs): { entry: PendingEntry; promise: Promise<AskResult> } {
@@ -62,12 +64,30 @@ export class PendingStore {
     const promise = new Promise<AskResult>((res) => {
       resolve = res
     })
-    const timeout = setTimeout(() => this.finish(token, "expired", { action: "timeout" }), this.timeoutMs)
-    timeout.unref()
+    const timeout = this.timeoutMs > 0 ? setTimeout(() => this.expire(token), this.timeoutMs) : undefined
+    timeout?.unref()
     const internal: Internal = { requestId, token, args, createdAt: now, expiresAt, status: "pending", resolve, timeout }
     this.entries.set(token, internal)
     this.emit("create", this.snapshot(token)!)
     return { entry: this.snapshot(token)!, promise }
+  }
+
+  /** The timeout live asks use (0 = never expire). */
+  activeTimeout(): number {
+    return this.timeoutMs
+  }
+
+  /** Reset the deadline (heartbeat while the page is visible, or an explicit extend). 0 clears the timer entirely. */
+  extend(token: string, ms: number): boolean {
+    const entry = this.entries.get(token)
+    if (!entry || entry.status !== "pending") return false
+    const now = Date.now()
+    entry.expiresAt = now + ms
+    entry.lastSeenAt = now
+    if (entry.timeout) clearTimeout(entry.timeout)
+    entry.timeout = ms > 0 ? setTimeout(() => this.expire(token), ms) : undefined
+    entry.timeout?.unref()
+    return true
   }
 
   get(token: string): PendingEntry | undefined {
@@ -112,9 +132,17 @@ export class PendingStore {
 
   /** Resolve everything still pending (server shutdown). */
   settleAll(): void {
-    for (const [token, entry] of this.entries) {
-      if (entry.status === "pending") this.finish(token, "expired", { action: "timeout" })
+    for (const token of [...this.entries.keys()]) {
+      const entry = this.entries.get(token)
+      if (entry?.status === "pending") this.expire(token)
     }
+  }
+
+  /** Timeout transition: records when the user was last seen, if ever. */
+  private expire(token: string): void {
+    const entry = this.entries.get(token)
+    const result: AskResult = { action: "timeout", ...(entry?.lastSeenAt ? { lastSeenAt: entry.lastSeenAt } : {}) }
+    this.finish(token, "expired", result)
   }
 
   /** Pending → terminal state transition; clears the timer, stores the result, resolves the tool call. */
@@ -142,7 +170,7 @@ export class PendingStore {
   private snapshot(token: string): PendingEntry | undefined {
     const e = this.entries.get(token)
     if (!e) return undefined
-    const { requestId, createdAt, expiresAt, status, result, args } = e
-    return { requestId, token, args, createdAt, expiresAt, status, result }
+    const { requestId, createdAt, expiresAt, lastSeenAt, status, result, args } = e
+    return { requestId, token, args, createdAt, expiresAt, lastSeenAt, status, result }
   }
 }
