@@ -81,7 +81,7 @@ describe("stdio transport", () => {
     handle = await startStdio(["--port", "8795"])
     const { send, nextMessage } = handle
 
-    send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "vitest", version: "0" } } })
+    send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "bun-test", version: "0" } } })
     const init = await nextMessage((m) => m.id === 1)
     expect(init.result.serverInfo.name).toBe("ask-mcp")
     expect(init.result.protocolVersion).toBe("2025-06-18")

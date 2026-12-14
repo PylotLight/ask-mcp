@@ -57,7 +57,7 @@ Simplest shape: OpenChamber spawns ask-mcp over stdio inside its own pod; only t
 }
 ```
 
-Prefer `npx`? Use `"command": "npx", "args": ["-y", "@pylotlight/ask-mcp", "--stdio", …]`. Prefer Bun runtime? Use `"command": "bunx", "args": ["--bun", "-y", "@pylotlight/ask-mcp", "--stdio", …]`.
+The package runs on Bun — `bunx` is the launcher everywhere (`bunx -y @pylotlight/ask-mcp --stdio …`).
 
 Alternative — shared server: run `bunx @pylotlight/ask-mcp --host 0.0.0.0 --port 3050 --base-url https://ask.example.com …` as its own deployment and point the client at `https://ask.example.com/mcp` with `Authorization: Bearer …`. Same flags, but now the tool endpoint is network-reachable, so the auth token is load-bearing.
 

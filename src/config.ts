@@ -105,7 +105,6 @@ Server options:
 install options (connects MCP clients: opencode, claude-code, claude-desktop):
 
   --client <name>      opencode | claude-code | claude-desktop | all (default: all detected)
-  --bun                Launch via bunx --bun instead of npx (Bun runtime)
   --force              Overwrite an existing ask entry
 
 install-commands options:

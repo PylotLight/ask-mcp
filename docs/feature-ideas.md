@@ -4,7 +4,7 @@
 
 **How to read:** each item is a one-liner with an effort tag — `[S]` small (hours), `[M]` medium (a day or two), `[L]` large (multi-day / architectural). Items already shipped or already designed in the roadmap are marked ✅ / 🚧. The renderer's invariants hold for everything below: lenient-at-the-edge, strict-inside schemas; single-shot store; best-effort artifacts; no framework in `render/`.
 
-**Current state (v0.4.0) for orientation:** 5 input kinds (`approve`, `single_choice`, `multi_choice`, `text`, `form`), 10 info blocks (heading, paragraph, markdown, callout, steps, option_card, table, diff, tree, divider), Other escape hatch, templates with merge, admin panel (live / history / config / templates), day-partitioned artifacts, SSE live pages, `/api/ask` HTTP twin, stdio + Streamable HTTP transports, `install-commands`.
+**Current state (v0.6.0) for orientation:** 5 input kinds (`approve`, `single_choice`, `multi_choice`, `text`, `form`), 10 info blocks (heading, paragraph, markdown, callout, steps, option_card, table, diff, tree, divider), default-on free-text row under every choice ask, native MCP elicitation path for block-free asks, progress notifications, server instructions, expiry countdown, templates with merge, admin panel (live / history / config / templates), day-partitioned artifacts, SSE live pages, `/api/ask` HTTP twin, stdio + Streamable HTTP transports, `install` + `install-commands`, pure-Bun toolchain (`bun check` / `bun test` / `bun build --target=bun`).
 
 ---
 
@@ -95,7 +95,7 @@
 ## 4. Ask lifecycle & flow
 
 - [S] Extend button on the expiring page — "give me 5 more minutes" bumps the deadline once (result notes the extension).
-- [S] Countdown timer visible on the page ("expires in 9:32") with a subtle progress bar.
+- ✅ Countdown timer visible on the page ("expires in 9:32") — shipped 0.6 as a live "Expires in Xm Ys" line on pending pages (no progress bar).
 - [M] `onTimeout` policy — `default: <optionId>` / `auto_approve: false` / `auto_reject` — timeout returns a *declared* default instead of a bare timeout, so agents can plan for it.
 - [M] `remind` — re-nudge via desktop notification after N minutes of no interaction (page is still open).
 - [M] Re-ask from admin — clone any history/pending spec as a fresh ask ("that timed out, ask again"). *(roadmap)*
@@ -260,14 +260,14 @@
 
 ## 16. MCP platform features
 
-- [S] Tool annotations — declare `readOnlyHint`, `destructiveHint`, `idempotencyHint` on `ask`/`ask_templates` for smarter clients.
-- [S] Server `instructions` field — tell clients how to author good asks (the README's authoring guidance, machine-readable).
+- ✅ Tool annotations — declare `readOnlyHint`, `destructiveHint`, `idempotencyHint` on `ask`/`ask_templates` for smarter clients. *(shipped 0.5)*
+- ✅ Server `instructions` field — tell clients how to author good asks (the README's authoring guidance, machine-readable). *(shipped 0.6 — opencode injects it into the system prompt)*
 - [M] Cancellation propagation — MCP `notifications/cancelled` from the client should cancel the matching pending ask (currently the call just dies; the ask lingers to timeout).
-- [M] Progress notifications during the blocking call — periodic MCP progress messages so clients don't show a dead spinner ("still waiting, 3m elapsed").
+- ✅ Progress notifications during the blocking call — periodic MCP progress messages so clients don't show a dead spinner ("still waiting, 3m elapsed"). *(shipped 0.6 — every 20 s when the client sends a progressToken)*
 - [M] Session-bound asks — optionally bind a pending ask to the MCP session that created it; results only consumable by that session.
 - [M] Dynamic tool listing — expose `ask_templates` only when templates exist; expose `notify`/`ask_async` per config.
-- [L] MCP elicitation support — where the client supports the 2025 elicitation primitive, use it first and fall back to browser pages (opposite priority of today's browser-first).
-- [L] MCP Apps surface — the designed-but-deferred in-client rendering (see [surface-a-mcp-apps.md](surface-a-mcp-apps.md)).
+- ✅ MCP elicitation support — where the client supports the elicitation primitive, use it first and fall back to browser pages. *(shipped 0.6 — `src/server/elicit.ts`, `surface: auto`)*
+- [L] MCP Apps surface — the designed-but-deferred in-client rendering (see [surface-a-mcp-apps.md](surface-a-mcp-apps.md)). *(2026: Apps are an official extension; host matrix refreshed in the doc)*
 - [L] Sampling integration — let the *user's* answer trigger a model call (summarize their note, normalize their form data) before returning.
 
 ## 17. Ops, DX & distribution

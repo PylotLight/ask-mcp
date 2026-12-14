@@ -7,9 +7,9 @@ The primary surface is the MCP tools (`ask`, `ask_templates`) and the plain-HTTP
 `ask-mcp install` (the client installer) includes it. Standalone:
 
 ```bash
-npx -y @pylotlight/ask-mcp install-commands          # → ~/.config/opencode/commands/ask-admin.md (global)
-npx -y @pylotlight/ask-mcp install-commands --force  # overwrite existing file
-npx -y @pylotlight/ask-mcp install-commands --dir .opencode/commands --base-url http://127.0.0.1:8787
+bunx @pylotlight/ask-mcp install-commands          # → ~/.config/opencode/commands/ask-admin.md (global)
+bunx @pylotlight/ask-mcp install-commands --force  # overwrite existing file
+bunx @pylotlight/ask-mcp install-commands --dir .opencode/commands --base-url http://127.0.0.1:8787
 ```
 
 Installed file (skipped if it already exists, unless `--force`; restart the client afterwards):

@@ -66,6 +66,12 @@ Limits: 60 nodes, 5 levels, 8 children per node. On narrow screens the flow coll
 
 Submissions are re-validated server-side against the original ask before they're accepted.
 
+## Native elicitation
+
+Clients that declare MCP **elicitation** support (opencode, Claude Desktop, Cursor, VS Code…) can answer **block-free asks** — `approve`, `single_choice`, `text`, `form` — natively in-chat: the server maps the ask onto an elicitation form (decision/choice enums, notes, custom answers, form fields) and the host renders it. Asks with context blocks always open the rendered browser form; `multi_choice` does too (elicitations have no multi-select).
+
+`--surface browser` forces the form everywhere; the default `auto` uses the native path whenever the client supports it. Result shape, artifacts, and the ask timeout are identical on both paths — on timeout the ask expires exactly like a browser ask.
+
 ## Results
 
 `structuredContent` carries the machine-readable answer:

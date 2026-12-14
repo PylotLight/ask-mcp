@@ -6,7 +6,7 @@ CLI flags, security model, development setup, and roadmap for ask-mcp.
 
 ```
 ask-mcp [options]
-ask-mcp install [--client <name>] [--bun] [--force]
+ask-mcp install [--client <name>] [--force]
 ask-mcp install-commands [--dir <target>] [--force]
 
   --port <n>           HTTP port (default: 8787)
@@ -17,7 +17,7 @@ ask-mcp install-commands [--dir <target>] [--force]
   --retention-days <n> Prune artifacts older than n days at startup + every 6 h (default: 0 = forever)
   --timeout-ms <n>     Ask blocking timeout (default: 600000, min 1000)
   --settle-view-ms <n> Post-answer settle view auto-close delay (default: 3000, 0 = stay open)
-  --surface <mode>     auto | apps | browser (MCP Apps is deferred; see docs/)
+  --surface <mode>     auto | apps | browser (default: auto — simple asks may render natively via MCP elicitation; browser forces the form; apps is deferred, see docs/)
   --browser <name>     Open forms in a non-default browser (macOS app name, Windows alias/exe, Linux command)
   --theme <name>       Form background: minimal | starfield | dots | contour (default: minimal)
   --theme-stars <n>    Star count for the starfield theme (default: 1000, max 5000)
@@ -44,9 +44,9 @@ Every flag has an `ASK_MCP_*` env equivalent; persistent settings live in the co
 git clone https://github.com/PylotLight/ask-mcp && cd ask-mcp
 bun install
 bun run build        # single-file bundle → dist/index.js, zero runtime deps
-bun run typecheck    # tsc --noEmit
-bun run test         # vitest
-bun src/index.ts     # run from source (or: node dist/index.js)
+bun run typecheck    # bun check
+bun run test         # bun test
+bun src/index.ts     # run from source (or: bun dist/index.js)
 ```
 
 Artifacts land in `--data-dir` as `YYYY-MM-DD/<token>/{spec.json,response.json,render.html}` — the full audit trail of every question asked, shown, and answered.

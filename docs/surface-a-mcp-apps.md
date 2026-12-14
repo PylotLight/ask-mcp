@@ -1,8 +1,20 @@
 # Surface A — MCP Apps (deferred)
 
 Status: **Deferred** — do not start until Surface B is stable and battle-tested.
-Last updated: 2026-08-28
+Last updated: 2026-12-14
 Related: `README.md`, `src/schema/` (shared core), `docs/` (this file)
+
+## 0. Update — December 2026
+
+MCP Apps went **official** on 2026-01-26 (first official MCP extension, built on MCP-UI + the OpenAI Apps SDK). The landscape since the original deferral:
+
+- **Protocol/tooling**: the main SDK (`@modelcontextprotocol/sdk@1.32.2`) speaks protocol `2025-11-25`; Apps ships as the `@modelcontextprotocol/ext-apps` package — now **2.0.4** (was 1.7.5 when this doc was written). The Apps convention is settled: a tool declares `_meta.ui.resourceUri` pointing at a `ui://` resource; the host renders it in a sandboxed iframe and bridges postMessage JSON-RPC.
+- **Host support is real but uneven** (verified Dec 2026): Claude (web/desktop/mobile) ✅, ChatGPT ✅, Cursor ✅, Goose ✅, VS Code Insiders ✅; **opencode renders Apps in the desktop app behind `experimental.mcp_apps`** (off in releases; TUI/ACP/web show text); Claude Code CLI ❌ (text results); Codex partial (flag off by default).
+- **What shipped instead of Surface A**: the **elicitation fast-path** (0.6, `src/server/elicit.ts`) covers "native question handling" for the hosts that matter daily — opencode, Claude Desktop, Cursor — by mapping block-free asks onto native elicitation forms. Rich asks keep the browser form. `surface: "auto"` = native-first; `surface: "browser"` forces forms.
+- **Why Apps is still deferred**: our daily drivers (opencode TUI, Claude Code CLI) don't render Apps anyway, so the iframe surface would only pay off in Claude Desktop/ChatGPT/Cursor/VS Code — where elicitation already answers the simple half of asks. Apps' remaining value is *rich inline UI for block-heavy asks* (the option-card forms in §2), which needs the Option-2 non-blocking flow anyway.
+- **Revised milestone order when picked up**: A1 spike in **opencode desktop with `experimental.mcp_apps: true`** (closest host to the daily driver) or LibreChat; A2 bridge; A3 non-blocking fallback; A4 `_meta.ui` negotiation in `src/server/mcp.ts`; A5 docs + host matrix. Note opencode hides `ui://` resources from the model since 2.5.1 — fine for us (ask stays a normal tool, the app is additive).
+
+Everything below §1 stands as originally designed.
 
 ## 1. What is deferred and why
 
