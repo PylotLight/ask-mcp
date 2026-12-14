@@ -28,6 +28,8 @@ export interface ElicitFormRequest {
 export interface ElicitDeps {
   artifacts: ArtifactStore
   timeoutMs: number
+  /** Client cancellation (MCP request abort); propagates into the elicitation request. */
+  signal?: AbortSignal
 }
 
 /** Simple asks (no context blocks) map cleanly onto a native elicitation form. */
@@ -157,20 +159,29 @@ export async function tryElicitAsk(server: McpServer, args: AskArgs, deps: Elici
   const token = newFormToken()
   const requestId = newRequestId()
   await bestEffort(() => deps.artifacts.saveSpec(token, requestId, args), "spec")
+  // The SDK defaults requests to 60s — far too short for a human. Give the
+  // elicitation the ask's own timeout and cancellation signal; the gate abort
+  // also tells the host to drop its form when we stop waiting for it.
+  const gate = new AbortController()
+  const signal = deps.signal ? AbortSignal.any([deps.signal, gate.signal]) : gate.signal
   const TIMEOUT = Symbol("timeout")
   let timer: ReturnType<typeof setTimeout> | undefined
   let elicit: ElicitResult | typeof TIMEOUT
   try {
+    const pending = server.server.elicitInput(request as ElicitRequestFormParams, { timeout: deps.timeoutMs + 2_000, signal })
+    pending.catch(() => {})
     elicit = await Promise.race([
-      server.server.elicitInput(request as ElicitRequestFormParams),
+      pending,
       new Promise<typeof TIMEOUT>((resolve) => {
         timer = setTimeout(() => resolve(TIMEOUT), deps.timeoutMs)
       }),
     ])
-  } catch {
+  } catch (err) {
+    console.error(`[ask] elicitation unavailable (${err instanceof Error ? err.message : err}) — browser form instead`)
     return null
   } finally {
     if (timer) clearTimeout(timer)
+    gate.abort()
   }
   if (elicit === TIMEOUT) {
     const timedOut: AskResult = { action: "timeout" }

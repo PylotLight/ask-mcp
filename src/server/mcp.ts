@@ -155,7 +155,7 @@ export function createMcpServer(deps: McpDeps, res?: ServerResponse): McpServer 
         }
       }
       if (deps.surface !== "browser") {
-        const elicited = await tryElicitAsk(server, askArgs, { artifacts: deps.artifacts, timeoutMs: deps.timeoutMs })
+        const elicited = await tryElicitAsk(server, askArgs, { artifacts: deps.artifacts, timeoutMs: deps.timeoutMs, signal: extra.signal })
         if (elicited) {
           return {
             content: [{ type: "text", text: summarizeResult(askArgs, elicited) }],

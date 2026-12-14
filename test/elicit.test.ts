@@ -163,6 +163,15 @@ describe("tryElicitAsk", () => {
     expect(result).toEqual({ action: "timeout" })
   })
 
+  it("aborts into a browser fallback when the client cancels mid-elicitation", async () => {
+    const { server, artifacts } = fakeServer(undefined)
+    const controller = new AbortController()
+    const pending = tryElicitAsk(server, args({ type: "approve" }), { artifacts, timeoutMs: 5_000, signal: controller.signal })
+    await new Promise((r) => setTimeout(r, 20))
+    controller.abort()
+    expect(await pending).toBeNull()
+  })
+
   it("passes through client errors (unsupported) as null", async () => {
     const { server, artifacts } = fakeServer(() => {
       throw new Error("method not found")
