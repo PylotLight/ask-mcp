@@ -20,7 +20,7 @@ Built-in question tools (opencode's `question`, Claude Code's `AskUserQuestion`)
 
 ![Choice cards](docs/screenshots/choice-cards.png)
 
-**Free-text escape hatch** — the Other option over the dot-grid background.
+**Free-text escape hatch** — the always-live input row over the dot-grid background.
 
 ![Other input](docs/screenshots/other-input.png)
 
@@ -84,7 +84,7 @@ npx -y @pylotlight/ask-mcp install-commands   # installs /ask-admin
 ## Features
 
 - **Five input kinds** — `approve`, `single_choice`, `multi_choice`, `text`, `form`, with type inference and server-side validation.
-- **Other escape hatch** — choice prompts accept `other: { placeholder }`: selecting Other focuses its inline text field, typing anywhere auto-selects it, empty Other submits, and the answer arrives as `otherText`.
+- **Free-text escape hatch** — every choice prompt renders a live text input under the options (opt out with `other: false`): pair it with a selection to add specifics, or answer with it alone. The answer arrives as `otherText`.
 - **Info blocks** — headings, paragraphs, markdown (safe subset), callouts, steps, option cards, tables, diffs, trees (branching flow or indented list), dividers.
 - **Dry run** — `dryRun: true` validates, renders, and archives without blocking, opening, or prompting. Self-check a form before the real call.
 - **Artifacts** — every ask persisted (`spec.json`, `response.json`, `render.html`) under `~/.config/ask-mcp/YYYY-MM-DD/<token>/`, with retention pruning.

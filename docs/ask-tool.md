@@ -27,8 +27,8 @@ Reference for the `ask` MCP tool: example, input kinds, inference rules, result 
 Five kinds, chosen by `input.type` (optional — usually inferred):
 
 - `approve` — a single recommended plan. Extras: `approveLabel`, `rejectLabel`, `noteRequired` (`never`/`on_reject`/`always`), `notePlaceholder`. A rejection reason flows through `note`.
-- `single_choice` — pick one of `options`. Extras: `other: { placeholder }` for the free-text escape hatch. Selecting Other focuses its inline text field; typing auto-selects it.
-- `multi_choice` — pick several. Extras: `other` (Selecting Other focuses its inline field; it counts toward `min`/`max`), plus `min`/`max`. Never inferred — pass it explicitly.
+- `single_choice` — pick one of `options`. A **free-text row renders under the options by default**: pair it with a selection to add specifics, or answer with it alone (`optionId: "__other__"`). `other: { placeholder }` customizes the row, `other: false` opts out.
+- `multi_choice` — pick several. Extras: `min`/`max` (a filled free-text row counts as one selection toward them), plus the same `other` field. Never inferred — pass it explicitly.
 - `text` — free text. Extras: `placeholder`, `multiline`, `minLength`, `maxLength`, `submitLabel`.
 - `form` — typed fields via a JSON-schema-ish `schema` (string/number/integer/boolean, `enum`, `format`, bounds, `required`).
 
@@ -73,6 +73,7 @@ Submissions are re-validated server-side against the original ask before they're
 ```jsonc
 { "action": "choose", "optionId": "now", "note": "optional" }
 { "action": "choose", "optionIds": ["a", "b"] }
+{ "action": "choose", "optionId": "now", "otherText": "…specifics that refine the selection" }
 { "action": "choose", "optionId": "__other__", "otherText": "custom answer" }
 { "action": "submit", "value": "free text" }
 { "action": "submit", "values": { "field": "value", "count": 3, "ok": true } }

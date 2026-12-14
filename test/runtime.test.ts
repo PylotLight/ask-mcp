@@ -91,20 +91,30 @@ describe("Other input", () => {
   const singleOther = {
     title: "t",
     blocks: [],
-    input: { type: "single_choice", options: [{ id: "a", label: "A" }], other: { placeholder: "Custom…" } },
+    input: { type: "single_choice", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], other: { placeholder: "Custom…" } },
   } as unknown as AskArgs
 
-  it("renders the Other control as a labelled choice wrapping a text input", () => {
+  it("renders the free-text escape hatch as an always-live input row", () => {
     const html = renderInputRegion(singleOther)
-    expect(html).toContain('id="other-choice"')
-    expect(html).toContain('class="choice choice-other"')
-    expect(html).toContain('class="other-input"')
+    expect(html).toContain('class="choice-other-row"')
+    expect(html).toContain('id="other-input"')
     expect(html).toContain("Custom…")
+    expect(html).not.toContain('value="__other__"')
   })
 
-  it("focuses the Other input when the Other choice is selected", () => {
+  it("omits the row entirely when other is false", () => {
+    const optedOut = {
+      title: "t",
+      blocks: [],
+      input: { type: "single_choice", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], other: false },
+    } as unknown as AskArgs
+    expect(renderInputRegion(optedOut)).not.toContain("other-input")
+  })
+
+  it("wires the row into validation and the counter without a pseudo-option", () => {
     const js = clientScript(singleOther, 3000)
-    expect(js).toContain('c.value === "__other__" && c.checked')
-    expect(js).toContain("oi.focus()")
+    expect(js).toContain("oi1.focus()")
+    expect(js).toContain("updateChoiceCount")
+    expect(js).not.toContain('value="__other__"')
   })
 })

@@ -70,7 +70,7 @@ export function eyebrowFor(args: AskArgs): string {
   const input = args.input
   switch (input.type) {
     case "approve": return "Approval needed"
-    case "single_choice": return `Pick 1 of ${input.options.length + (input.other ? 1 : 0)}`
+    case "single_choice": return `Pick 1 of ${input.options.length}`
     case "multi_choice": {
       const min = input.min ?? 0
       const max = input.max ?? input.options.length

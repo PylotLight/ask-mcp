@@ -12,7 +12,7 @@ const approveArgs: AskArgs = {
 const choiceArgs: AskArgs = {
   title: "Pick",
   blocks: [],
-  input: { type: "single_choice", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] },
+  input: { type: "single_choice", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], other: false },
 }
 
 const multiArgs: AskArgs = {
@@ -81,15 +81,17 @@ describe("validateResultAgainstArgs", () => {
     },
   }
 
-  it("accepts the Other escape hatch only when configured and non-empty", () => {
+  it("accepts the free-text row when enabled; supplements real selections", () => {
     expect(validateResultAgainstArgs(otherSingleArgs, { action: "choose", optionId: "__other__", otherText: "custom path" })).toBeNull()
     expect(validateResultAgainstArgs(otherSingleArgs, { action: "choose", optionId: "__other__" })).toMatch(/otherText is required/)
     expect(validateResultAgainstArgs(otherSingleArgs, { action: "choose", optionId: "__other__", otherText: "   " })).toMatch(/otherText is required/)
     expect(validateResultAgainstArgs(choiceArgs, { action: "choose", optionId: "__other__", otherText: "x" })).toMatch(/not enabled/)
     expect(validateResultAgainstArgs(otherSingleArgs, { action: "choose", optionId: "a" })).toBeNull()
+    expect(validateResultAgainstArgs(otherSingleArgs, { action: "choose", optionId: "a", otherText: "the blue one" })).toBeNull()
+    expect(validateResultAgainstArgs(choiceArgs, { action: "choose", optionId: "a", otherText: "x" })).toMatch(/not enabled/)
   })
 
-  it("counts the Other option toward multi min/max and requires text", () => {
+  it("counts the free-text row toward multi min/max and requires text", () => {
     const multiOtherArgs: AskArgs = {
       title: "Pick many",
       blocks: [],
@@ -105,6 +107,7 @@ describe("validateResultAgainstArgs", () => {
     expect(validateResultAgainstArgs(multiOtherArgs, { action: "choose", optionIds: ["__other__"] })).toMatch(/otherText is required/)
     expect(validateResultAgainstArgs(multiOtherArgs, { action: "choose", optionIds: ["a", "__other__"], otherText: "custom" })).toBeNull()
     expect(validateResultAgainstArgs(multiOtherArgs, { action: "choose", optionIds: ["a", "b", "__other__"], otherText: "x" })).toMatch(/between 1 and 2/)
+    expect(validateResultAgainstArgs(multiOtherArgs, { action: "choose", optionIds: [], otherText: "custom" })).toBeNull()
   })
 
   it("summarizes the Other choice with its text", () => {

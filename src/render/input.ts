@@ -1,5 +1,4 @@
 import type { AskArgs, InfoBlock } from "../schema/index.js"
-import { OTHER_ID } from "../schema/input.js"
 import { esc } from "./escape.js"
 
 /** Ids of choice options that already have a matching option_card block. */
@@ -27,11 +26,10 @@ function metaClass(meta?: string): string {
   return ""
 }
 
-/** Final pseudo-option holding the free-text escape hatch. */
-function otherChoice(kind: "radio" | "checkbox", placeholder?: string): string {
-  const ph = esc(placeholder ?? "Type your own…")
-  return `<label class="choice choice-other" id="other-choice"><input type="${kind}" name="choice" value="${OTHER_ID}">
-<span class="choice-num choice-num-other" aria-hidden="true"></span><span><span class="choice-title">Other</span><input type="text" class="other-input" id="other-input" placeholder="${ph}" aria-label="Other"></span></label>`
+/** Free-text escape hatch row under the choices: always a live input, never a button. */
+function otherRow(placeholder?: string): string {
+  const ph = esc(placeholder ?? "Or type your own answer…")
+  return `<div class="choice-other-row"><span class="choice-num choice-num-other" aria-hidden="true"></span><input type="text" class="other-input" id="other-input" placeholder="${ph}" aria-label="Or type your own answer"></div>`
 }
 
 /** Filter out option_card blocks that duplicate choice options (they are rendered as the choices). */
@@ -64,9 +62,10 @@ export function renderInputRegion(args: AskArgs): string {
 <span class="choice-num" aria-hidden="true"></span><span><span class="choice-title">${esc(title)}${meta ? `<span class="${cls.trim()}">${esc(meta)}</span>` : ""}</span>${desc ? `<div class="choice-desc">${esc(desc)}</div>` : ""}</span></label>`
         })
         .join("")
-      const total = input.options.length + (input.other ? 1 : 0)
+      const other = input.other === false ? undefined : input.other
+      const total = input.options.length + (other ? 1 : 0)
       return `
-<div class="choice-list${total >= 4 ? " choice-grid" : ""}" id="choice-list" role="radiogroup">${items}${input.other ? otherChoice("radio", input.other.placeholder) : ""}</div>`
+<div class="choice-list${total >= 4 ? " choice-grid" : ""}" id="choice-list" role="radiogroup">${items}</div>${other ? otherRow(other.placeholder) : ""}`
     }
     case "multi_choice": {
       const min = input.min ?? 0
@@ -82,9 +81,10 @@ export function renderInputRegion(args: AskArgs): string {
 <span class="choice-num" aria-hidden="true"></span><span><span class="choice-title">${esc(title)}${meta ? `<span class="${cls.trim()}">${esc(meta)}</span>` : ""}</span>${desc ? `<div class="choice-desc">${esc(desc)}</div>` : ""}</span></label>`
         })
         .join("")
-      const total = input.options.length + (input.other ? 1 : 0)
+      const other = input.other === false ? undefined : input.other
+      const total = input.options.length + (other ? 1 : 0)
       return `
-<div class="choice-list${total >= 4 ? " choice-grid" : ""}" id="choice-list" data-min="${min}" data-max="${max}">${items}${input.other ? otherChoice("checkbox", input.other.placeholder) : ""}</div>
+<div class="choice-list${total >= 4 ? " choice-grid" : ""}" id="choice-list" data-min="${min}" data-max="${max}">${items}</div>${other ? otherRow(other.placeholder) : ""}
 <div class="field-error" id="choice-error">Select between ${min} and ${max} options.</div>
 <div class="choice-count" id="choice-count" hidden></div>`
     }
@@ -167,7 +167,7 @@ export function renderActions(args: AskArgs, allowCancel: boolean): string {
     case "single_choice":
     case "multi_choice": {
       parts.push(`<button type="button" class="btn-primary" id="btn-primary" data-action="choose">Confirm</button>`)
-      const n = input.options.length + (input.other ? 1 : 0)
+      const n = input.options.length
       const hi = Math.min(n, 9)
       if (hi >= 1) parts.push(`<span class="kbd-hint" aria-hidden="true"><kbd>1</kbd>${hi > 1 ? `–<kbd>${hi}</kbd>` : ""} select · <kbd>↵</kbd> confirm</span>`)
       break

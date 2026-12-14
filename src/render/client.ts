@@ -83,7 +83,9 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
           var title = el && el.closest(".choice") && el.closest(".choice").querySelector(".choice-title");
           return title ? title.textContent.trim() : id;
         });
-        return "Chose " + labels.join(", ") + ".";
+        var out = "Chose " + labels.join(", ") + ".";
+        if (r.otherText && ids[0] !== "__other__") out += " Detail: " + clip(r.otherText, 120);
+        return out;
       }
       if (r.action === "submit" && r.value !== undefined) return "Answer: " + clip(r.value, 300);
       if (r.action === "submit" && r.values) {
@@ -155,25 +157,19 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
     }
     if (type === "single_choice") {
       var sel = document.querySelector('input[name="choice"]:checked');
-      var ok1 = !!sel;
-      if (ok1 && sel.value === "__other__") {
-        var o1 = $("other-input");
-        ok1 = !!o1 && o1.value.trim().length > 0;
-        if (!ok1 && o1) o1.focus();
-      }
+      var oi1 = $("other-input");
+      var ok1 = !!sel || !!(oi1 && oi1.value.trim());
+      if (!ok1 && oi1) oi1.focus();
       $("choice-list").classList.toggle("invalid", !ok1);
       return ok1;
     }
     if (type === "multi_choice") {
-      var checked = Array.prototype.slice.call(document.querySelectorAll('input[name="choice"]:checked'));
-      var n = checked.length;
+      var checked = document.querySelectorAll('input[name="choice"]:checked').length;
+      var oi2 = $("other-input");
+      var eff = checked + (oi2 && oi2.value.trim() ? 1 : 0);
       var min = Number($("choice-list").dataset.min || 0), max = Number($("choice-list").dataset.max || Infinity);
-      var otherSel = checked.some(function (c) { return c.value === "__other__"; });
-      var o2 = $("other-input");
-      var okOther = !otherSel || (!!o2 && o2.value.trim().length > 0);
-      if (!okOther && o2) o2.focus();
-      var ok2 = n >= min && n <= max && okOther;
-      $("choice-error").style.display = (n >= min && n <= max) ? "none" : "block";
+      var ok2 = eff >= min && eff <= max;
+      $("choice-error").style.display = ok2 ? "none" : "block";
       return ok2;
     }
     if (type === "text") {
@@ -216,15 +212,20 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
     }
     if (type === "single_choice") {
       var sel = document.querySelector('input[name="choice"]:checked');
-      var r = { action: "choose", optionId: sel.value };
-      if (sel.value === "__other__") r.otherText = $("other-input").value.trim();
-      return r;
+      var oi3 = $("other-input");
+      var custom3 = oi3 ? oi3.value.trim() : "";
+      if (!sel) return { action: "choose", optionId: "__other__", otherText: custom3 };
+      var r3 = { action: "choose", optionId: sel.value };
+      if (custom3) r3.otherText = custom3;
+      return r3;
     }
     if (type === "multi_choice") {
       var ids = Array.prototype.map.call(document.querySelectorAll('input[name="choice"]:checked'), function (c) { return c.value; });
-      var r = { action: "choose", optionIds: ids };
-      if (ids.indexOf("__other__") !== -1) r.otherText = $("other-input").value.trim();
-      return r;
+      var oi4 = $("other-input");
+      var custom4 = oi4 ? oi4.value.trim() : "";
+      var r4 = { action: "choose", optionIds: ids };
+      if (custom4) r4.otherText = custom4;
+      return r4;
     }
     if (type === "text") return { action: "submit", value: $("text-input").value };
     if (type === "form") {
@@ -318,42 +319,31 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
       navigator.clipboard.writeText(href).then(done, function () { fallbackCopy(href); done(); });
     } else { fallbackCopy(href); done(); }
   });
+  function updateChoiceCount() {
+    var counter = $("choice-count");
+    if (!counter) return;
+    var oi = $("other-input");
+    var nSel = document.querySelectorAll('input[name="choice"]:checked').length + (oi && oi.value.trim() ? 1 : 0);
+    var maxN = Number($("choice-list").dataset.max || 0);
+    counter.hidden = nSel === 0;
+    counter.textContent = maxN ? nSel + " of max " + maxN + " selected" : nSel + " selected";
+  }
+
   document.querySelectorAll("#choice-list .choice input").forEach(function (c) {
     c.addEventListener("change", function () {
       document.querySelectorAll("#choice-list .choice").forEach(function (card) {
         card.classList.toggle("selected", card.querySelector("input").checked);
       });
-      if (c.value === "__other__" && c.checked) {
-        var oi = $("other-input");
-        if (oi) oi.focus();
-      }
-      var counter = $("choice-count");
-      if (counter) {
-        var nSel = document.querySelectorAll('input[name="choice"]:checked').length;
-        var maxN = Number($("choice-list").dataset.max || 0);
-        counter.hidden = nSel === 0;
-        counter.textContent = maxN ? nSel + " of max " + maxN + " selected" : nSel + " selected";
-      }
-      if (CFG.inputType === "single_choice") validate();
+      updateChoiceCount();
+      validate();
     });
   });
 
   var otherInput = $("other-input");
   if (otherInput) {
     otherInput.addEventListener("input", function () {
-      var box = document.querySelector('input[name="choice"][value="__other__"]');
-      if (!box || box.checked) return;
-      if (CFG.inputType === "single_choice") {
-        box.checked = true;
-        box.dispatchEvent(new Event("change"));
-      } else {
-        var n = document.querySelectorAll('input[name="choice"]:checked').length;
-        var maxN = Number($("choice-list").dataset.max || Infinity);
-        if (n < maxN) {
-          box.checked = true;
-          box.dispatchEvent(new Event("change"));
-        }
-      }
+      updateChoiceCount();
+      validate();
     });
   }
 

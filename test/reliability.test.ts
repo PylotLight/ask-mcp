@@ -189,7 +189,7 @@ describe("hero form", () => {
   it("renders an eyebrow describing the answer needed", () => {
     expect(eyebrowFor(askArgs)).toBe("Approval needed")
     expect(eyebrowFor(choiceArgs(3))).toBe("Pick 1 of 3")
-    expect(eyebrowFor(choiceArgs(3, true))).toBe("Pick 1 of 4")
+    expect(eyebrowFor(choiceArgs(3, true))).toBe("Pick 1 of 3")
     expect(eyebrowFor(normalizeAskArgs({ title: "T", blocks: [], input: { type: "text" } }))).toBe("Your answer needed")
     const html = renderPage(choiceArgs(2), "tokentokentoken", "pending")
     expect(html).toContain('<p class="eyebrow">')

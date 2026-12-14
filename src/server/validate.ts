@@ -18,12 +18,14 @@ export function validateResultAgainstArgs(args: AskArgs, result: AskResult): str
     case "single_choice": {
       if (result.action === "cancel") return null
       if (result.action !== "choose" || !result.optionId) return "expected a choice"
+      const otherEnabled = input.other !== false
       if (result.optionId === OTHER_ID) {
-        if (!input.other) return "other input is not enabled for this question"
-        if (!result.otherText?.trim()) return "otherText is required when choosing the other option"
+        if (!otherEnabled) return "other input is not enabled for this question"
+        if (!result.otherText?.trim()) return "otherText is required with the other option"
         return null
       }
       if (!input.options.some((o) => o.id === result.optionId)) return `unknown optionId: ${result.optionId}`
+      if (result.otherText !== undefined && !otherEnabled) return "other input is not enabled for this question"
       return null
     }
     case "multi_choice": {
@@ -31,15 +33,17 @@ export function validateResultAgainstArgs(args: AskArgs, result: AskResult): str
       if (result.action !== "choose" || !result.optionIds) return "expected choices"
       const min = input.min ?? 0
       const max = input.max ?? input.options.length
-      if (result.optionIds.length < min || result.optionIds.length > max) {
-        return `expected between ${min} and ${max} selections`
-      }
+      const otherEnabled = input.other !== false
       const known = new Set(input.options.map((o) => o.id))
       if (!result.optionIds.every((id) => known.has(id) || id === OTHER_ID)) return "unknown optionId in selection"
       if (result.optionIds.includes(OTHER_ID)) {
-        if (!input.other) return "other input is not enabled for this question"
-        if (!result.otherText?.trim()) return "otherText is required when choosing the other option"
+        if (!otherEnabled) return "other input is not enabled for this question"
+        if (!result.otherText?.trim()) return "otherText is required with the other option"
+      } else if (result.otherText !== undefined && !otherEnabled) {
+        return "other input is not enabled for this question"
       }
+      const effective = result.optionIds.filter((id) => id !== OTHER_ID).length + (result.otherText?.trim() ? 1 : 0)
+      if (effective < min || effective > max) return `expected between ${min} and ${max} selections`
       return null
     }
     case "text": {

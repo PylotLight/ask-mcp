@@ -24,11 +24,13 @@ export function summarizeResult(args: AskArgs, r: AskResult): string {
     case "choose": {
       if (r.optionIds?.length) {
         const labels = r.optionIds.map((id) => (id === OTHER_ID && r.otherText ? `Other: "${clip(r.otherText)}"` : labelFor(args, id)))
-        return `User selected: ${labels.join(", ")}.${note}`
+        const detail = r.otherText && !r.optionIds.includes(OTHER_ID) ? ` (detail: "${clip(r.otherText)}")` : ""
+        return `User selected: ${labels.join(", ")}${detail}.${note}`
       }
       if (r.optionId) {
-        if (r.optionId === OTHER_ID && r.otherText) return `User chose "${clip(r.otherText)}" (custom "Other").${note}`
-        return `User chose "${labelFor(args, r.optionId)}".${note}`
+        if (r.optionId === OTHER_ID) return r.otherText ? `User chose "${clip(r.otherText)}" (custom answer).${note}` : `User made a choice.${note}`
+        const detail = r.otherText ? ` (detail: "${clip(r.otherText)}")` : ""
+        return `User chose "${labelFor(args, r.optionId)}"${detail}.${note}`
       }
       return `User made a choice.${note}`
     }

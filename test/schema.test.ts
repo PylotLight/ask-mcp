@@ -183,7 +183,15 @@ describe("normalizeInputSpec", () => {
 
   it("strips fields that do not belong to the inferred type", () => {
     const spec = normalizeInputSpec({ options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], placeholder: "ignored" })
-    expect(spec).toEqual({ type: "single_choice", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] })
+    expect(spec).toEqual({ type: "single_choice", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], other: {} })
+  })
+
+  it("defaults the free-text row on for choices; other:false opts out", () => {
+    const options = [{ id: "a", label: "A" }, { id: "b", label: "B" }]
+    expect(normalizeInputSpec({ options }).other).toEqual({})
+    expect(normalizeInputSpec({ options, other: false }).other).toBe(false)
+    expect(normalizeInputSpec({ options, other: { placeholder: "p" } }).other).toEqual({ placeholder: "p" })
+    expect(normalizeInputSpec({ type: "multi_choice", options }).other).toEqual({})
   })
 })
 

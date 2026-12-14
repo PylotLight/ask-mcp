@@ -1,4 +1,5 @@
 import { renderPage } from "../src/render/page.ts";
+import { normalizeAskArgs } from "../src/server/ask-flow.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 type Viewport = { name: string; width: number; height: number };
@@ -47,7 +48,7 @@ const fixtures: Record<string, Fixture> = {
   "choice-other": {
     title: "Choose a release channel",
     subtitle: "Pick one — or define your own",
-    blocks: [{ type: "paragraph", text: "Typing in the Other field auto-selects it; empty Other blocks submit." }],
+    blocks: [{ type: "paragraph", text: "The field under the options is always live: pair it with a selection for specifics, or answer with it alone." }],
     input: {
       type: "single_choice" as const,
       options: [
@@ -195,7 +196,8 @@ mkdirSync("/tmp/captures", { recursive: true });
 mkdirSync("/tmp/ask-fixtures", { recursive: true });
 
 for (const [k, args] of fixtureEntries) {
-  const html = renderPage(args as any, "tok-" + k, "pending", (args as any).options?.density ?? "comfortable", 3000, fixtureThemes[k] ?? "minimal");
+  // Normalize like the real pipeline: defaults (e.g. the free-text row) must show in captures.
+  const html = renderPage(normalizeAskArgs(args), "tok-" + k, "pending", (args as any).options?.density ?? "comfortable", 3000, fixtureThemes[k] ?? "minimal");
   writeFileSync(`/tmp/ask-fixtures/${k}.html`, html);
   writeFileSync(`/tmp/captures/${k}.html`, html);
 }
@@ -289,18 +291,22 @@ try {
   })`);
   console.log("assert:form-6", formCheck);
 
-  // Probe choice-other: type into Other -> pseudo-option auto-selects via client JS
+  // Probe choice-other: the free-text row is always live — no pseudo-option, typing clears invalid
   await probe.navigate(`file:///tmp/ask-fixtures/choice-other.html`);
   await new Promise((r) => setTimeout(r, 620));
-  await probe.evaluate(`(function(){ var i=document.getElementById('other-input'); i.value='shadow traffic'; i.dispatchEvent(new Event('input')); })()`);
   const otherCheck = await probe.evaluate(`JSON.stringify({
     otherInputPresent: !!document.getElementById('other-input'),
-    autoSelected: (function(){ var b=document.querySelector('input[name="choice"][value="__other__"]'); return b ? b.checked : null })(),
-    selectedClassApplied: !!document.querySelector('.choice-other.selected'),
-    emptyOtherBlocked: (function(){
-      var b=document.querySelector('input[name="choice"][value="__other__"]');
-      b.checked = false; b.dispatchEvent(new Event('change'));
+    rowIsCard: !!document.querySelector('.choice-other-row'),
+    pseudoOptionGone: !document.querySelector('input[name="choice"][value="__other__"]'),
+    emptyBlocked: (function(){
+      var b=document.querySelector('[data-action="choose"]');
+      if (b) b.click();
       return document.getElementById('choice-list').classList.contains('invalid');
+    })(),
+    typingClearsInvalid: (function(){
+      var i=document.getElementById('other-input');
+      i.value='shadow traffic'; i.dispatchEvent(new Event('input'));
+      return !document.getElementById('choice-list').classList.contains('invalid');
     })()
   })`);
   console.log("assert:choice-other", otherCheck);

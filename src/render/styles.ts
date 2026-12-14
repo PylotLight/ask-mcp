@@ -409,7 +409,6 @@ tbody tr:hover { background: var(--glass-hi); }
 .choice-list { display: flex; flex-direction: column; gap: 12px; counter-reset: choice; }
 @media (min-width: 760px) {
   .choice-list.choice-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
-  .choice-list.choice-grid .choice-other { grid-column: 1 / -1; }
 }
 .choice {
   position: relative;
@@ -459,7 +458,6 @@ tbody tr:hover { background: var(--glass-hi); }
 .choice-num::before { content: counter(choice); }
 .choice:hover .choice-num { border-color: var(--accent); color: var(--accent); }
 .choice.selected .choice-num { background: var(--accent-grad); border-color: transparent; color: #fff; }
-.choice-other .choice-num::before { content: none; }
 .choice-num-other::after { content: "✎"; font-size: .85rem; }
 /* Selected: gradient border ring + left accent bar + opaque tinted fill + right-edge check badge */
 .choice.selected {
@@ -479,11 +477,22 @@ tbody tr:hover { background: var(--glass-hi); }
 .choice.selected::after { opacity: 1; transform: scale(1); }
 .choice.selected .choice-desc { color: rgba(255,255,255,.68); }
 @media (prefers-color-scheme: light) { .choice.selected .choice-desc { color: rgba(24,24,27,.68); } }
-.choice-other .other-input {
-  margin-top: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-xs);
-  background: var(--control); color: var(--text); font: inherit; font-size: .8125rem;
+/* Free-text escape hatch: a full-width card under the choices whose input is always live */
+.choice-other-row {
+  display: flex; gap: 15px; align-items: center; margin-top: 12px; padding: 13px 21px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--control); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.14);
+  transition: border-color .18s ease, box-shadow .18s ease;
+  animation: rise .45s cubic-bezier(.16,.8,.3,1) both; animation-delay: .28s;
 }
-.choice-other .other-input:focus { outline: none; border-color: rgba(129,140,248,.7); box-shadow: 0 0 0 3px var(--accent-soft); }
+.choice-other-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.choice-other-row .choice-num::before { content: none; }
+.choice-other-row .other-input {
+  flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-xs);
+  background: transparent; color: var(--text); font: inherit; font-size: .95rem;
+}
+.choice-other-row .other-input:focus { outline: none; }
+.choice-other-row .other-input::placeholder { color: var(--muted); }
 
 .choice-count {
   margin-top: 10px; font-size: .85em; color: var(--muted);
