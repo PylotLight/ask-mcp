@@ -77,3 +77,4 @@ Request flow: caller → validate lenient args → resolve template (explicit fi
 - `~` in `dataDir` config values is NOT expanded — absolute paths only.
 - The config file is a global singleton (`~/.config/ask-mcp/config.json` by default) — with a custom `--data-dir` it still writes to the default config path unless `--config` is passed. Bun's `os.homedir()` ignores runtime `$HOME` changes, so hermetic tests point `--config` at a missing file instead of faking HOME.
 - Repo is clean-tree by policy; commit only when asked.
+- **Version bumps**: patch (0.6.x) at agent discretion; the middle digit (0.x.y) — "major" in this 0.x series — only with user approval. Ask first; when in doubt, patch.
