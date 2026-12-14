@@ -71,7 +71,7 @@ Request flow: caller → validate lenient args → resolve template (explicit fi
 
 ## Gotchas
 
-- The user's real server usually runs on port 8787 (`~/repos/Personal/ask-mcp` per their global config); don't touch it — smoke-test on another port.
+- The user's real server usually runs on port 8787 from this checkout (`bun src/index.ts --port 8787 --timeout-ms 900000`, nohup'd); don't kill it casually — smoke-test on another port. Note opencode's stdio ask child grabs 8787 for its form pages when it finds the port free.
 - Blocking calls (`POST /api/ask`, `runAsk`) honor `timeoutMs` (default 600000); use `curl --max-time` above that when testing.
 - `~` in `dataDir` config values is NOT expanded — absolute paths only.
 - The config file is a global singleton (`~/.config/ask-mcp/config.json` by default) — with a custom `--data-dir` it still writes to the default config path unless `--config` is passed. Bun's `os.homedir()` ignores runtime `$HOME` changes, so hermetic tests point `--config` at a missing file instead of faking HOME.

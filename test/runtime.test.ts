@@ -60,12 +60,12 @@ describe("PendingStore", () => {
     expect(store.result(entry.token)).toEqual({ action: "cancel" })
   })
 
-  it("expires pending entries after the timeout", () => {
+  it("expires pending entries after the timeout", async () => {
     const store = new PendingStore(10)
     const { entry, promise } = store.create(args)
-    return expect(promise).resolves.toEqual({ action: "timeout" }).then(() => {
-      expect(store.status(entry.token)).toBe("expired")
-    })
+    // await the .resolves form: non-awaited resolves.toEqual() is undefined on stable bun
+    await expect(promise).resolves.toEqual({ action: "timeout" })
+    expect(store.status(entry.token)).toBe("expired")
   })
 
   it("settleAll resolves everything pending for shutdown", () => {
