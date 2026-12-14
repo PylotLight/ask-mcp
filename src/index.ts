@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { loadConfig, defaultDataDir, type Config } from "./config.js"
@@ -22,12 +22,16 @@ function listen(server: ReturnType<typeof createHttpServer>, port: number, host:
   })
 }
 
-/** Form base URL: honor an explicitly configured baseUrl, else derive from the actual bound port. */
+/** Form base URL: stdio sidecars always point at their own bound port (the port is an
+ * implementation detail there); hosted mode honors an explicit baseUrl, else derives
+ * from the actual bound port. */
 function formBaseUrl(config: Config, boundPort: number): string {
+  const host = config.host === "0.0.0.0" || config.host === "::" ? "127.0.0.1" : config.host
+  if (config.stdio) return `http://${host}:${boundPort}`
   const base = config.baseUrl.replace(/\/$/, "")
-  const derived = `http://${config.host === "0.0.0.0" || config.host === "::" ? "127.0.0.1" : config.host}:${config.port}`
+  const derived = `http://${host}:${config.port}`
   if (base !== derived) return base
-  return `http://127.0.0.1:${boundPort}`
+  return `http://${host}:${boundPort}`
 }
 
 async function main(): Promise<void> {

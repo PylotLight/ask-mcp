@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 import { launchArgs } from "../src/util/open.js"
 
 describe("launchArgs", () => {

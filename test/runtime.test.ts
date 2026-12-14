@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 import { renderInputRegion } from "../src/render/input.js"
 import { clientScript } from "../src/render/client.js"
 import { renderMarkdown } from "../src/render/markdown.js"

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, describe, expect, it } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -306,5 +306,5 @@ describe("PendingStore events", () => {
 })
 
 afterAll(() => {
-  // Keep vitest quiet about open handles; each test closes its own server.
+  // Keep the runner quiet about open handles; each test closes its own server.
 })

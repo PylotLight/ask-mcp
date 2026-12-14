@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 import { renderAdminPage } from "../src/render/admin.js"
 
 describe("admin config browser field", () => {

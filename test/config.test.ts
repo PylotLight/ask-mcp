@@ -1,10 +1,16 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { loadConfig } from "../src/config.js"
 
 const envKeys = ["ASK_MCP_PORT", "ASK_MCP_TIMEOUT_MS", "ASK_MCP_BROWSER", "ASK_MCP_THEME", "ASK_MCP_THEME_STARS", "ASK_MCP_THEME_MOTION", "ASK_MCP_AUTH_TOKEN", "ASK_MCP_ADMIN_TOKEN", "ASK_MCP_DATA_DIR", "ASK_MCP_NO_OPEN"] as const
+
+// The machine's real ~/.config/ask-mcp/config.json must not leak into defaults
+// tests (bun's os.homedir() ignores runtime $HOME changes), so defaults cases
+// point --config at a missing file in a temp dir.
+const tmpHome = mkdtempSync(path.join(tmpdir(), "ask-home-"))
+const missingConfig = path.join(tmpHome, "no-config.json")
 
 function cleanEnv(): void {
   for (const key of envKeys) delete process.env[key]
@@ -13,7 +19,7 @@ function cleanEnv(): void {
 describe("loadConfig precedence", () => {
   it("applies defaults", () => {
     cleanEnv()
-    const config = loadConfig([])
+    const config = loadConfig(["--config", missingConfig])
     expect(config.port).toBe(8787)
     expect(config.host).toBe("127.0.0.1")
     expect(config.baseUrl).toBe("http://127.0.0.1:8787")
@@ -22,7 +28,7 @@ describe("loadConfig precedence", () => {
     expect(config.themeStars).toBe(1000)
     expect(config.themeMotion).toBe("full")
     expect(config.openBrowser).toBe(true)
-    expect(config.configPath).toBe(path.join(path.dirname(config.dataDir), "ask-mcp", "config.json"))
+    expect(config.configPath).toBe(missingConfig)
   })
 
   it("reads values from a config file", () => {
@@ -63,7 +69,7 @@ describe("loadConfig precedence", () => {
     delete process.env.ASK_MCP_BROWSER
     const fromFile = loadConfig(["--config", file, "--data-dir", dir, "--no-open"])
     expect(fromFile.browser).toBe("Firefox")
-    const fallback = loadConfig(["--no-open"])
+    const fallback = loadConfig(["--no-open", "--config", missingConfig])
     expect(fallback.browser).toBeUndefined()
   })
 

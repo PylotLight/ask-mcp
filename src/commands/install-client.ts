@@ -10,7 +10,6 @@ const USAGE = `ask-mcp install v${VERSION} — connect ask-mcp to your MCP clien
 Usage: ask-mcp install [options]
 
   --client <name>      opencode | claude-code | claude-desktop | all (default: all detected)
-  --bun                Launch via bunx --bun instead of npx (Bun runtime)
   --force              Overwrite an existing ask entry
   -h, --help           Show this help
 
@@ -37,7 +36,6 @@ interface InstallClientOptions {
   platform: NodeJS.Platform
   pathDirs: string[]
   clients: ClientId[] | "all"
-  bun: boolean
   force: boolean
 }
 
@@ -48,16 +46,16 @@ interface ClientResult {
   detail?: string
 }
 
-export function clientCommand(bun: boolean): string[] {
-  return bun ? ["bunx", "--bun", "-y", PKG, "--stdio"] : ["npx", "-y", PKG, "--stdio"]
+export function clientCommand(): string[] {
+  return ["bunx", "-y", PKG, "--stdio"]
 }
 
-function opencodeEntry(bun: boolean): Record<string, unknown> {
-  return { type: "local", command: clientCommand(bun), enabled: true }
+function opencodeEntry(): Record<string, unknown> {
+  return { type: "local", command: clientCommand(), enabled: true }
 }
 
-function stdioEntry(bun: boolean): Record<string, unknown> {
-  const [command, ...args] = clientCommand(bun)
+function stdioEntry(): Record<string, unknown> {
+  const [command, ...args] = clientCommand()
   return { command, args }
 }
 
@@ -209,7 +207,7 @@ async function installOpencode(options: InstallClientOptions): Promise<ClientRes
     status = "skipped-exists"
   } else {
     const had = typeof mcp[SERVER_NAME] === "object" && mcp[SERVER_NAME] !== null
-    mcp[SERVER_NAME] = opencodeEntry(options.bun)
+    mcp[SERVER_NAME] = opencodeEntry()
     status = had ? "updated" : "installed"
   }
   const experimental = ensureRecord(obj, "experimental")
@@ -231,7 +229,7 @@ async function installStdioClient(options: InstallClientOptions, client: "claude
     status = "skipped-exists"
   } else {
     const had = typeof servers[SERVER_NAME] === "object" && servers[SERVER_NAME] !== null
-    servers[SERVER_NAME] = stdioEntry(options.bun)
+    servers[SERVER_NAME] = stdioEntry()
     status = had ? "updated" : "installed"
   }
   const detail = hadComments ? "comments normalized — original backed up to .bak" : undefined
@@ -245,7 +243,6 @@ export async function installClients(argv: string[], overrides: InstallOverrides
     platform: overrides.platform ?? process.platform,
     pathDirs: overrides.pathDirs ?? (process.env.PATH ?? "").split(path.delimiter),
     clients: "all",
-    bun: false,
     force: false,
   }
   const picked: ClientId[] = []
@@ -268,9 +265,6 @@ export async function installClients(argv: string[], overrides: InstallOverrides
         options.clients = picked
         break
       }
-      case "--bun":
-        options.bun = true
-        break
       case "--force":
         options.force = true
         break

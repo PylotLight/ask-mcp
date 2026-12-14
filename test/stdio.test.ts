@@ -3,7 +3,7 @@ import { mkdtemp } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { afterAll, describe, expect, test } from "vitest"
+import { afterAll, describe, expect, test } from "bun:test"
 import { VERSION } from "../src/version.js"
 
 const ROOT = path.resolve(__dirname, "..")

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 import { validateResultAgainstArgs } from "../src/server/validate.js"
 import { summarizeResult } from "../src/server/summary.js"
 import type { AskArgs, AskResult } from "../src/schema/index.js"
