@@ -29,7 +29,16 @@ export function createHttpServer(deps: HttpDeps): ReturnType<typeof createServer
 }
 
 function mcpDeps(deps: HttpDeps): McpDeps {
-  return { store: deps.store, artifacts: deps.artifacts, templates: deps.templates, baseUrl: deps.config.baseUrl, openBrowser: deps.config.openBrowser, browser: deps.config.browser }
+  return {
+    store: deps.store,
+    artifacts: deps.artifacts,
+    templates: deps.templates,
+    baseUrl: deps.config.baseUrl,
+    openBrowser: deps.config.openBrowser,
+    browser: deps.config.browser,
+    surface: deps.config.surface,
+    timeoutMs: deps.config.timeoutMs,
+  }
 }
 
 function adminDeps(deps: HttpDeps): AdminDeps {

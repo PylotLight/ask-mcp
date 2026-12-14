@@ -86,7 +86,9 @@ Server options:
   --timeout-ms <n>     How long an ask blocks before expiring (default: ${DEFAULT_TIMEOUT_MS}, min 1000)
   --settle-view-ms <n> How long the post-answer "recorded" view stays before the page closes
                        (default: ${DEFAULT_SETTLE_VIEW_MS}, 0 = stay open until the user closes it)
-  --surface <mode>     auto | apps | browser (default: auto; MCP Apps is deferred)
+  --surface <mode>     auto | apps | browser (default: auto — simple asks may render
+                        natively in the client via MCP elicitation, browser form otherwise;
+                        browser forces the form; apps is deferred, see docs)
   --theme <name>       Form background: minimal | starfield | dots | contour (default: minimal)
   --theme-stars <n>    Star count for the starfield theme (default: 1000, max 5000)
   --theme-motion <m>   Theme animation: full | subtle | still (default: full)

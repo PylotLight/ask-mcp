@@ -132,4 +132,44 @@ describe("stdio transport", () => {
       await new Promise<void>((resolve) => blocker.close(() => resolve()))
     }
   })
+
+  test("elicitation fast-path answers a block-free ask in-chat", { timeout: 40_000 }, async () => {
+    const h = await startStdio(["--port", "8797"])
+    try {
+      h.send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: { elicitation: {} }, clientInfo: { name: "test", version: "0" } } })
+      await h.nextMessage((m) => m.id === 1)
+      h.send({ jsonrpc: "2.0", method: "notifications/initialized" })
+      h.send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ask", arguments: { title: "Ship it?", input: { type: "approve" } } } })
+      const elicit = await h.nextMessage((m) => m.method === "elicitation/create")
+      expect(elicit.params.message).toContain("Ship it?")
+      expect(elicit.params.requestedSchema.properties.decision.enum).toEqual(["approve", "reject"])
+      h.send({ jsonrpc: "2.0", id: elicit.id, result: { action: "accept", content: { decision: "approve", note: "lgtm" } } })
+      const done = await h.nextMessage((m) => m.id === 2)
+      expect(done.result.structuredContent).toMatchObject({ action: "approve", note: "lgtm" })
+      expect(done.result.content[0].text).toContain("approved")
+    } finally {
+      h.child.kill("SIGTERM")
+    }
+  })
+
+  test("progress notifications stream while a blocking ask waits", { timeout: 40_000 }, async () => {
+    const h = await startStdio(["--port", "8798"])
+    try {
+      h.send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } })
+      await h.nextMessage((m) => m.id === 1)
+      h.send({ jsonrpc: "2.0", method: "notifications/initialized" })
+      h.send({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "ask", arguments: { title: "Review", blocks: [{ type: "paragraph", text: "ctx" }], input: { type: "approve" } }, _meta: { progressToken: "pt-1" } },
+      })
+      const progress = await h.nextMessage((m) => m.method === "notifications/progress")
+      expect(progress.params.progressToken).toBe("pt-1")
+      expect(progress.params.message).toContain("Waiting for the user")
+      await waitFor(() => h.stderr.includes("form ready"), "browser-form fallback log")
+    } finally {
+      h.child.kill("SIGTERM")
+    }
+  })
 })

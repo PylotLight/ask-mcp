@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { z } from "zod"
 import type { IncomingMessage, ServerResponse } from "node:http"
+import type { SurfaceMode } from "../config.js"
 import {
   askOptionsSchema,
   infoBlockSchema,
@@ -14,6 +15,7 @@ import type { PendingStore } from "../store/pending.js"
 import type { TemplateStore } from "../store/templates.js"
 import { summarizeResult } from "./summary.js"
 import { dryRunAsk, formatAskError, resolveAskArgs, runAsk } from "./ask-flow.js"
+import { tryElicitAsk } from "./elicit.js"
 import { VERSION } from "../version.js"
 
 export interface McpDeps {
@@ -23,6 +25,29 @@ export interface McpDeps {
   baseUrl: string
   openBrowser: boolean
   browser?: string
+  surface: SurfaceMode
+  timeoutMs: number
+}
+
+/** Injected into the system prompt by capable clients (e.g. opencode). */
+export const SERVER_INSTRUCTIONS = `ask-mcp collects decisions and input from the user as rendered forms.
+
+Authoring asks:
+- Always pass a title; option_card block ids must match single_choice/multi_choice option ids so cards become the choices.
+- One primary input per call; follow-ups go in subsequent calls.
+- A free-text row renders under every choice ask by default (otherText supplements the selection); pass other: false to opt out.
+- Use templates (ask_templates tool) for recurring decisions; explicit fields override the template.
+- Simple asks (approve, single choice, text, form — no blocks) may render natively in the client via elicitation; asks with context blocks always open the rendered browser form.
+
+Results come back structured (action + option ids/values/note). On timeout, treat the question as unanswered and proceed without re-asking.`
+
+const PROGRESS_INTERVAL_MS = 20_000
+
+function formatElapsed(ms: number): string {
+  const totalSec = Math.floor(ms / 1000)
+  const min = Math.floor(totalSec / 60)
+  const sec = totalSec % 60
+  return min > 0 ? `${min}m ${sec}s` : `${sec}s`
 }
 
 export const ASK_TOOL_DESCRIPTION = `Show structured information (plans, options, diffs, tables) to the user in a rendered form and collect a decision or input.
@@ -39,7 +64,9 @@ Guidance:
 
 Blocks the tool call until the user responds, cancels, or the timeout is reached. Returns a structured result (action, selected ids/values, optional note). On timeout, treat the question as unanswered and proceed without pestering again.
 
-The form URL opens in the user's browser automatically on local binds; on hosted binds (non-loopback or --no-open) it is logged instead — surface that URL to the user so they can open it manually.`
+The form URL opens in the user's browser automatically on local binds; on hosted binds (non-loopback or --no-open) it is logged instead — surface that URL to the user so they can open it manually.
+
+On clients that support elicitation, block-free asks (approve, single choice, text, form) may be answered natively in-chat; asks with context blocks always open the rendered browser form. The returned result shape is identical either way.`
 
 /**
  * Stateless pattern: a fresh server+transport pair per request, no session state.
@@ -62,7 +89,7 @@ export async function handleMcpRequest(deps: McpDeps, req: IncomingMessage, res:
  * and the stdio transport (single long-lived instance, `res` undefined).
  */
 export function createMcpServer(deps: McpDeps, res?: ServerResponse): McpServer {
-  const server = new McpServer({ name: "ask-mcp", version: VERSION })
+  const server = new McpServer({ name: "ask-mcp", version: VERSION }, { instructions: SERVER_INSTRUCTIONS })
 
   server.registerTool(
     "ask",
@@ -127,7 +154,44 @@ export function createMcpServer(deps: McpDeps, res?: ServerResponse): McpServer 
           structuredContent: preview as unknown as Record<string, unknown>,
         }
       }
-      const result: AskResult = await runAsk(deps, askArgs, res, extra.signal)
+      if (deps.surface !== "browser") {
+        const elicited = await tryElicitAsk(server, askArgs, { artifacts: deps.artifacts, timeoutMs: deps.timeoutMs })
+        if (elicited) {
+          return {
+            content: [{ type: "text", text: summarizeResult(askArgs, elicited) }],
+            structuredContent: elicited as unknown as Record<string, unknown>,
+          }
+        }
+      }
+      // Progress notifications keep clients from showing a dead spinner while the
+      // form waits on the user (only meaningful when the client asked for them).
+      const progressToken = extra._meta?.progressToken
+      let progressTimer: ReturnType<typeof setInterval> | undefined
+      if (progressToken !== undefined) {
+        const started = Date.now()
+        const sendProgress = (): void => {
+          const elapsed = Date.now() - started
+          void extra
+            .sendNotification({
+              method: "notifications/progress",
+              params: {
+                progressToken,
+                progress: Math.min(elapsed / Math.max(1, deps.timeoutMs), 0.99),
+                total: 1,
+                message: `Waiting for the user — ${formatElapsed(elapsed)} elapsed`,
+              },
+            })
+            .catch(() => {})
+        }
+        sendProgress()
+        progressTimer = setInterval(sendProgress, PROGRESS_INTERVAL_MS)
+      }
+      let result: AskResult
+      try {
+        result = await runAsk(deps, askArgs, res, extra.signal)
+      } finally {
+        if (progressTimer) clearInterval(progressTimer)
+      }
       return {
         content: [{ type: "text", text: summarizeResult(askArgs, result) }],
         structuredContent: result as unknown as Record<string, unknown>,
