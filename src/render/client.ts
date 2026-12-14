@@ -1,7 +1,7 @@
 import { esc } from "./escape.js"
 import type { AskArgs } from "../schema/index.js"
 
-export function clientScript(args: AskArgs, settleViewMs = 3000): string {
+export function clientScript(args: AskArgs, settleViewMs = 3000, expiresAt = 0): string {
   const inputType = args.input.type
   const noteRequired = inputType === "approve" ? args.input.noteRequired ?? "never" : "never"
   const json = (v: unknown): string => JSON.stringify(v).replace(/</g, "\\u003c")
@@ -12,7 +12,8 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
     initialStatus: document.body.dataset.status,
     inputType: ${json(inputType)},
     noteRequired: ${json(noteRequired)},
-    settleViewMs: ${json(settleViewMs)}
+    settleViewMs: ${json(settleViewMs)},
+    expiresAt: ${json(expiresAt)}
   };
   var $ = function (id) { return document.getElementById(id); };
   var statusBox = $("status-box"), statusMsg = $("status-msg");
@@ -50,7 +51,29 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
   window.addEventListener("click", function () { if (closeRefused) tryClose(); });
   window.addEventListener("keydown", function () { if (closeRefused) tryClose(); });
 
-  var settleTimer = null, countdownTimer = null;
+  var settleTimer = null, countdownTimer = null, expiryTimer = null;
+
+  function startExpiry() {
+    var el = $("expiry"), secs = $("expiry-secs");
+    if (!el || !secs || !CFG.expiresAt) return;
+    var tick = function () {
+      var left = CFG.expiresAt - Date.now();
+      if (left <= 0) {
+        el.textContent = "Expired — no answer was sent.";
+        if (expiryTimer) { clearInterval(expiryTimer); expiryTimer = null; }
+        return;
+      }
+      var totalSec = Math.round(left / 1000);
+      var m = Math.floor(totalSec / 60), s = totalSec % 60;
+      secs.textContent = m > 0 ? m + "m " + s + "s" : s + "s";
+    };
+    tick();
+    expiryTimer = setInterval(tick, 1000);
+  }
+
+  function stopExpiry() {
+    if (expiryTimer) { clearInterval(expiryTimer); expiryTimer = null; }
+  }
 
   function clip(text, max) {
     var clean = String(text).replace(/\s+/g, " ").trim();
@@ -98,6 +121,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
 
   function settle(kind, title, summary) {
     if (document.body.classList.contains("terminal")) return;
+    stopExpiry();
     lockUi();
     var view = $("settle-view");
     view.classList.toggle("err", kind === "err");
@@ -137,6 +161,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
     if (status === "consumed") {
       settle("done", "Answer recorded", describeResult(lastResult) || "Your answer was delivered to the agent. Safe to close this tab.");
     } else if (status === "submitted") {
+      stopExpiry();
       setStatus("", "Answer sent — waiting for the agent to pick it up…", true);
       document.querySelectorAll("button").forEach(function (b) { if (b.id !== "btn-close") b.disabled = true; });
       listen();
@@ -269,6 +294,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
       listenErrors = 0;
       var s = JSON.parse(ev.data).status;
       if (s === "submitted") {
+        stopExpiry();
         setStatus("", "Answer sent — waiting for the agent to pick it up…", true);
       } else if (s !== "pending") {
         es.close();
@@ -420,6 +446,7 @@ export function clientScript(args: AskArgs, settleViewMs = 3000): string {
   });
 
   if (CFG.initialStatus === "pending") {
+    startExpiry();
     listen();
   } else {
     showResultState(CFG.initialStatus);

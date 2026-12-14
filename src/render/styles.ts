@@ -396,6 +396,8 @@ tbody tr:hover { background: var(--glass-hi); }
 .settle-countdown { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: .82rem; color: var(--muted); }
 .settle-countdown[hidden] { display: none; }
 .settle-countdown b { color: var(--text); font-variant-numeric: tabular-nums; }
+.expiry { margin: 14px 0 0; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.expiry b { color: var(--text); font-weight: 650; }
 .countdown-track { flex: 1; height: 4px; border-radius: 999px; background: var(--well); border: 1px solid var(--well-border); overflow: hidden; min-width: 80px; }
 .countdown-fill { display: block; height: 100%; width: 100%; border-radius: 999px; background: var(--accent-grad); transition: width .1s linear; }
 .settle .btn-secondary { margin-top: 0; }

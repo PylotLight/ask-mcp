@@ -8,6 +8,8 @@ export interface PendingEntry {
   token: string
   args: AskArgs
   createdAt: number
+  /** Wall-clock deadline for the answer (createdAt + timeoutMs at creation). */
+  expiresAt: number
   status: PendingStatus
   result?: AskResult
 }
@@ -54,13 +56,15 @@ export class PendingStore {
     this.pruneTerminal()
     const token = newFormToken()
     const requestId = newRequestId()
+    const now = Date.now()
+    const expiresAt = now + this.timeoutMs
     let resolve!: (result: AskResult) => void
     const promise = new Promise<AskResult>((res) => {
       resolve = res
     })
     const timeout = setTimeout(() => this.finish(token, "expired", { action: "timeout" }), this.timeoutMs)
     timeout.unref()
-    const internal: Internal = { requestId, token, args, createdAt: Date.now(), status: "pending", resolve, timeout }
+    const internal: Internal = { requestId, token, args, createdAt: now, expiresAt, status: "pending", resolve, timeout }
     this.entries.set(token, internal)
     this.emit("create", this.snapshot(token)!)
     return { entry: this.snapshot(token)!, promise }
@@ -138,7 +142,7 @@ export class PendingStore {
   private snapshot(token: string): PendingEntry | undefined {
     const e = this.entries.get(token)
     if (!e) return undefined
-    const { requestId, createdAt, status, result, args } = e
-    return { requestId, token, args, createdAt, status, result }
+    const { requestId, createdAt, expiresAt, status, result, args } = e
+    return { requestId, token, args, createdAt, expiresAt, status, result }
   }
 }

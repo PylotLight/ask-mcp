@@ -12,7 +12,7 @@ export interface ThemeOptions {
   motion?: ThemeMotion
 }
 
-export function renderPage(args: AskArgs, token: string, status: PendingStatus, density: "comfortable" | "compact" = "comfortable", settleViewMs = 3000, theme: FormTheme = "minimal", themeOpts: ThemeOptions = {}): string {
+export function renderPage(args: AskArgs, token: string, status: PendingStatus, density: "comfortable" | "compact" = "comfortable", settleViewMs = 3000, theme: FormTheme = "minimal", themeOpts: ThemeOptions = {}, expiresAt = 0): string {
   const pending = status === "pending"
   const safeTheme = theme === "starfield" || theme === "dots" || theme === "contour" ? theme : "minimal"
   const starCount = Number.isInteger(themeOpts.stars) ? Math.max(0, Math.min(5000, themeOpts.stars as number)) : 1000
@@ -44,6 +44,7 @@ export function renderPage(args: AskArgs, token: string, status: PendingStatus, 
 ${subtitle}
 <div class="blocks">${blocksHtml}</div>
 ${inputHtml}
+${pending && expiresAt > 0 ? `<p class="expiry" id="expiry" role="timer">Expires in <b id="expiry-secs"></b></p>` : ""}
 ${actionsHtml}
 <section class="settle" id="settle-view" hidden role="status" aria-live="polite">
   <h2 id="settle-title">Answer recorded</h2>
@@ -60,7 +61,7 @@ ${actionsHtml}
 </div>
 </main>
 </div>
-<script>${clientScript(args, settleViewMs)}</script>
+<script>${clientScript(args, settleViewMs, expiresAt)}</script>
 </body>
 </html>`
 }

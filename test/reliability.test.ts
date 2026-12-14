@@ -231,4 +231,19 @@ describe("hero form", () => {
     expect(clamped).toContain('data-stars="5000"')
     expect(clamped).toContain('data-motion="full"')
   })
+
+  it("renders the expiry countdown only when a deadline is given", () => {
+    const html = renderPage(choiceArgs(2), "tokentokentoken", "pending", "comfortable", 3000, "minimal", {}, Date.now() + 60_000)
+    expect(html).toContain('id="expiry"')
+    expect(html).toContain("expiresAt")
+    expect(renderPage(choiceArgs(2), "tokentokentoken", "pending")).not.toContain('id="expiry"')
+  })
+
+  it("records an expiry deadline on pending entries", () => {
+    const store = new PendingStore(60_000)
+    const before = Date.now()
+    const { entry } = store.create(askArgs)
+    expect(entry.expiresAt).toBeGreaterThanOrEqual(before + 60_000 - 5)
+    expect(entry.expiresAt).toBeLessThanOrEqual(Date.now() + 60_000 + 5)
+  })
 })
