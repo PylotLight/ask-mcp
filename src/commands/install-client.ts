@@ -46,8 +46,9 @@ interface ClientResult {
   detail?: string
 }
 
+/** Pinned so bunx never serves a stale unpinned cache entry (oven-sh/bun#6375). */
 export function clientCommand(): string[] {
-  return ["bunx", "-y", PKG, "--stdio"]
+  return ["bunx", "-y", `${PKG}@${VERSION}`, "--stdio"]
 }
 
 function opencodeEntry(): Record<string, unknown> {

@@ -37,7 +37,7 @@ Built-in question tools (opencode's `question`, Claude Code's `AskUserQuestion`)
 Recommended — the client spawns the server over stdio (no port to manage; form pages still open over loopback HTTP):
 
 ```bash
-bunx @pylotlight/ask-mcp --stdio
+bunx @pylotlight/ask-mcp@latest --stdio
 ```
 
 Or install globally and run the same flag:
@@ -53,7 +53,7 @@ Requires Bun ≥ 1.2.
 One command — detects opencode, Claude Code, and Claude Desktop, adds the `ask` server to each, and installs `/ask-admin`:
 
 ```bash
-bunx @pylotlight/ask-mcp install
+bunx @pylotlight/ask-mcp@latest install
 ```
 
 Existing entries are left alone unless `--force`; every touched file is backed up to `.bak` first.
@@ -63,14 +63,14 @@ Existing entries are left alone unless `--force`; every touched file is backed u
 
 The installer also sets opencode's `experimental.mcp_timeout`: blocking asks need a long tool timeout (client defaults ~30 s kill them — ten minutes is a good start; match it with `--timeout-ms`).
 
-Other MCP clients: launch the package over stdio — command `bunx`, args `["@pylotlight/ask-mcp", "--stdio"]`. A small loopback HTTP server serves the form pages (falls back to a free port if 8787 is busy).
+Other MCP clients: launch the package over stdio — command `bunx`, args `["@pylotlight/ask-mcp@latest", "--stdio"]` (the `install` command pins the exact installed version instead; bunx caches unpinned specs, so pinning is what keeps clients current). A small loopback HTTP server serves the form pages (falls back to a free port if 8787 is busy).
 
 Running the agent on a NAS / container / remote pod? Same binary, hosted flags: `--host 0.0.0.0 --port <n> --base-url https://<public-origin>` plus tokens — see [docs/hosting.md](docs/hosting.md).
 
 ## Slash command (opencode / openchamber)
 
 ```bash
-bunx @pylotlight/ask-mcp install-commands   # installs /ask-admin
+bunx @pylotlight/ask-mcp@latest install-commands   # installs /ask-admin
 ```
 
 `/ask-admin` opens the admin panel in the browser. All `ask` flows stay agent-driven via the MCP tools. See [docs/commands.md](docs/commands.md).

@@ -7,9 +7,9 @@ The primary surface is the MCP tools (`ask`, `ask_templates`) and the plain-HTTP
 `ask-mcp install` (the client installer) includes it. Standalone:
 
 ```bash
-bunx @pylotlight/ask-mcp install-commands          # → ~/.config/opencode/commands/ask-admin.md (global)
-bunx @pylotlight/ask-mcp install-commands --force  # overwrite existing file
-bunx @pylotlight/ask-mcp install-commands --dir .opencode/commands --base-url http://127.0.0.1:8787
+bunx @pylotlight/ask-mcp@latest install-commands          # → ~/.config/opencode/commands/ask-admin.md (global)
+bunx @pylotlight/ask-mcp@latest install-commands --force  # overwrite existing file
+bunx @pylotlight/ask-mcp@latest install-commands --dir .opencode/commands --base-url http://127.0.0.1:8787
 ```
 
 Installed file (skipped if it already exists, unless `--force`; restart the client afterwards):
@@ -22,7 +22,7 @@ The command bakes in the base URL (`--base-url`, default `http://127.0.0.1:8787`
 
 ## Direct ask API
 
-`POST /api/ask` is the plain-HTTP twin of the MCP `ask` tool — same validation, same artifacts, same structured result, but trivially callable from scripts and shell injections. It needs a running server (`bunx @pylotlight/ask-mcp --stdio` for client-spawned use, or `bunx @pylotlight/ask-mcp` for a shared server on `http://127.0.0.1:8787`; remote/NAS setups see [hosting.md](hosting.md)):
+`POST /api/ask` is the plain-HTTP twin of the MCP `ask` tool — same validation, same artifacts, same structured result, but trivially callable from scripts and shell injections. It needs a running server (`bunx @pylotlight/ask-mcp@latest --stdio` for client-spawned use, or `bunx @pylotlight/ask-mcp` for a shared server on `http://127.0.0.1:8787`; remote/NAS setups see [hosting.md](hosting.md)):
 
 ```bash
 curl -sS -X POST http://127.0.0.1:8787/api/ask \

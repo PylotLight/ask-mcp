@@ -4,6 +4,7 @@ import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { clientCommand, installClients, stripJsonComments } from "../src/commands/install-client.js"
+import { VERSION } from "../src/version.js"
 
 async function fakeBin(dir: string, name: string): Promise<string> {
   const bin = path.join(dir, "bin")
@@ -26,7 +27,7 @@ describe("ask-mcp install", () => {
     expect(results).toHaveLength(1)
     expect(results[0]!.status).toBe("installed")
     const cfg = await readJson(path.join(home, ".config", "opencode", "opencode.json"))
-    expect(cfg.mcp).toEqual({ ask: { type: "local", command: ["bunx", "-y", "@pylotlight/ask-mcp", "--stdio"], enabled: true } })
+    expect(cfg.mcp).toEqual({ ask: { type: "local", command: ["bunx", "-y", `@pylotlight/ask-mcp@${VERSION}`, "--stdio"], enabled: true } })
     expect(cfg.experimental).toEqual({ mcp_timeout: 600000 })
   })
 
@@ -48,7 +49,7 @@ describe("ask-mcp install", () => {
     const forced = await installClients(["--client", "opencode", "--force"], over)
     expect(forced[0]!.status).toBe("updated")
     const cfg = await readJson(target)
-    expect((cfg.mcp as Record<string, unknown>).ask).toEqual({ type: "local", command: ["bunx", "-y", "@pylotlight/ask-mcp", "--stdio"], enabled: true })
+    expect((cfg.mcp as Record<string, unknown>).ask).toEqual({ type: "local", command: ["bunx", "-y", `@pylotlight/ask-mcp@${VERSION}`, "--stdio"], enabled: true })
     await expect(readFile(`${target}.bak`, "utf8")).resolves.toContain("mcp")
   })
 
@@ -75,7 +76,7 @@ describe("ask-mcp install", () => {
     expect(byClient["claude-desktop"]!.status).toBe("skipped-missing")
     expect(byClient["opencode"]!.status).toBe("skipped-missing")
     const claude = await readJson(path.join(home, ".claude.json"))
-    expect(claude.mcpServers).toEqual({ ask: { command: "bunx", args: ["-y", "@pylotlight/ask-mcp", "--stdio"] } })
+    expect(claude.mcpServers).toEqual({ ask: { command: "bunx", args: ["-y", `@pylotlight/ask-mcp@${VERSION}`, "--stdio"] } })
   })
 
   it("installs the slash command alongside the client entries", async () => {
@@ -93,6 +94,6 @@ describe("ask-mcp install", () => {
 
   it("strips comments without touching strings", () => {
     expect(JSON.parse(stripJsonComments('{"a": "x // y", "b": 1 /* z */} // trailing'))).toEqual({ a: "x // y", b: 1 })
-    expect(clientCommand()).toEqual(["bunx", "-y", "@pylotlight/ask-mcp", "--stdio"])
+    expect(clientCommand()).toEqual(["bunx", "-y", `@pylotlight/ask-mcp@${VERSION}`, "--stdio"])
   })
 })
